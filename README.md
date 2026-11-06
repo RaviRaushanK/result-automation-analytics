@@ -309,9 +309,9 @@ See [Extraction and Upload Workflows](docs/result-extraction.md).
 For each report type, protected routes provide the page, JSON API
 (`/reports/api/<type>`), CSV (`/reports/<type>/export.csv`) and print
 (`/reports/<type>/print`). PDF output uses the browser's Print / Save as PDF;
-native XLSX export is not implemented. Shared compact print headers apply across
-reports; consolidated student names are left-aligned. Disable the browser's own
-headers/footers in its print dialog when they are unwanted.
+native XLSX export is available for the Consolidated report only. Shared compact print headers apply across reports; consolidated student
+names are left-aligned. Disable the browser's own headers/footers in its print
+dialog when they are unwanted.
 
 **Original Result** uses the selected attempt's saved marks, grade and result.
 **Effective Result** applies only that attempt's approved, active revaluation.

@@ -224,7 +224,8 @@ a new live-provider call or academic database write during documentation review.
 - CSRF/current-role improvements are specific to implemented workflows, not a
   claim of complete security hardening across every older endpoint.
 - Certified programme-final GPA, effective post-revaluation cumulative GPA,
-  native XLSX report export, User Administration and backup/restore UI are not implemented.
+  User Administration and backup/restore UI are not implemented. Native XLSX
+  report export is scoped to the Consolidated report only.
 - Demo reset removes academic history, including protected profiles' results;
   it must not be used on real academic records.
 - Environment suffix variants are not all ignored, and the npm lockfile remains

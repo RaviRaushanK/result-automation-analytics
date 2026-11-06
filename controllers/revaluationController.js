@@ -1299,10 +1299,10 @@ function validateAndComputeRevised(a) {
     warnings.push('Document total ' + ocr.revised_marks + ' replaced by recalculated ' + total + ' (internal + external).');
   }
 
-  // D3: falling below the original is permitted but always recorded loudly.
+  // D3: VTU rule — revised marks can never fall below the original attempt marks.
   const origMarks = Number(a.sr.marks);
   if (total < origMarks) {
-    warnings.push('Revised total (' + total + ') is LOWER than the original (' + origMarks + '); recorded intentionally.');
+    warnings.push('Revised total (' + total + ') is LOWER than the original (' + origMarks + '); original marks retained per VTU max rule.');
   }
 
   const wasManual = !ocr ||
@@ -2401,14 +2401,35 @@ exports.approveReview = async (req, res) => {
       const source = a.p.source ||
         (evRaw ? 'OCR_DETECTED' : 'OCR_DETECTED');
 
+      // VTU rule: final revaluation marks = max(revised final marks, original marks).
+      // If revised is lower than original, original is retained; otherwise the
+      // higher revised marks are stored.
+      const finalRevisedMarks = Math.max(
+        Number(P.proposed_revised_total_marks),
+        Number(sr.marks)
+      );
+
+      // Keep revised_status / revised_grade consistent with the stored marks.
+      const finalLimits = subjectLimits(subj);
+      const finalPct = finalLimits.maxTotal > 0
+        ? Math.floor((finalRevisedMarks / finalLimits.maxTotal) * 100)
+        : 0;
+      const finalGrade = gradeFromPercent(finalPct);
+      const finalRevisedStatus = finalRevisedMarks !== Number(P.proposed_revised_total_marks)
+        ? finalGrade.status
+        : P.proposed_revised_status;
+      const finalRevisedGrade = finalRevisedMarks !== Number(P.proposed_revised_total_marks)
+        ? finalGrade.grade
+        : P.proposed_revised_grade;
+
       const createdEvent = await RevaluationResult.create({
         subject_result_id: a.tgt,
         original_marks: Number(sr.marks),
-        revised_marks: P.proposed_revised_total_marks,
+        revised_marks: finalRevisedMarks,
         ...revisedComponents,
         original_status: sr.result_status,
-        revised_status: P.proposed_revised_status,
-        revised_grade: P.proposed_revised_grade,
+        revised_status: finalRevisedStatus,
+        revised_grade: finalRevisedGrade,
         revaluation_no: nextNo,
         is_effective: true,
         revaluation_status: 'approved',

@@ -326,6 +326,7 @@
     ui('output').hidden = false;
     ui('empty').hidden = true;
     ui('csv').href = `/reports/${type}/export.csv?${generatedQuery}`;
+    if (ui('xlsx')) ui('xlsx').href = `/reports/${type}/export.xlsx?${generatedQuery}`;
     ui('print').href = `/reports/${type}/print?${generatedQuery}`;
     window.dispatchEvent(new CustomEvent('reports:render', { detail: report }));
   }

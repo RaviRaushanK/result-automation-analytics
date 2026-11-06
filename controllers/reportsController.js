@@ -19,7 +19,7 @@ function overview(req, res) {
 
 function authorization(req, res, next) {
   if (['admin', 'faculty'].includes(req.session?.role || req.user?.role)) return next();
-  if (req.path.startsWith('/api/') || req.path.endsWith('.csv')) return res.status(403).json({ success: false, message: 'You are not authorized to access reports.' });
+  if (req.path.startsWith('/api/') || req.path.endsWith('.csv') || req.path.endsWith('.xlsx')) return res.status(403).json({ success: false, message: 'You are not authorized to access reports.' });
   return res.status(403).send('You are not authorized to access reports.');
 }
 
@@ -95,6 +95,11 @@ function csv(type) {
       if (type === 'result-analysis') {
         await write(res, '\r\n');
         for (const [label, value] of report.metrics) await write(res, line([label === '%' ? 'PASS %' : label, value]));
+        if (report.rows.length) {
+          await write(res, '\r\n');
+          await write(res, line(['Chart Data', 'Subject Code', 'Pass Percentage %']));
+          for (const row of report.rows) await write(res, line(['', row.subject_code, row.total_pass_percentage]));
+        }
       }
       res.end();
     } catch (err) {
@@ -117,4 +122,65 @@ function print(type) {
   };
 }
 
-module.exports = { authorization, overview, page, api, options, csv, print };
+function xlsx(type) {
+  return async (req, res) => {
+    try {
+      const report = await brand(await service.prepare(type, req.query));
+      if (type !== 'student' && type !== 'result-analysis') {
+        report.rows = [];
+        for await (const row of service.fullRows(report)) report.rows.push(row);
+      }
+      const ExcelJS = require('exceljs');
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet(String(report.title || type).slice(0, 31));
+      const yellow = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } } === null ? null : { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+      const writeCells = (cells) => sheet.addRow(cells.map(value => (value === null || value === undefined ? '' : value)));
+      writeCells([report.title]);
+      for (const cells of report.brandingMetadata || []) writeCells(cells);
+      for (const context of service.contextLines(report)) writeCells(context);
+      const columns = service.exportColumns(report);
+      const numbered = type !== 'toppers';
+      if (type === 'student') {
+        for (const cells of service.studentCsvLines(report)) writeCells(cells);
+      } else if (type === 'student-progress') {
+        for (const note of report.notes || []) writeCells(['Academic Basis', note]);
+        writeCells(['Sl. No.', ...report.fixedColumns.map(c => c.label), ...report.semesters.flatMap(term => [`Semester ${term.semester}`, ...Array(report.semesterColumns.length - 1).fill('')]), ...report.trailingColumns.map(c => c.label), ...report.completionColumns.map(c => c.label)]);
+        writeCells([...Array(report.fixedColumns.length + 1).fill(''), ...report.semesters.flatMap(() => report.semesterColumns.map(c => c.label)), ...report.trailingColumns.map(() => ''), ...report.completionColumns.map(() => '')]);
+        let index = 0;
+        for (const row of report.rows) {
+          const cells = [...(numbered ? [++index] : []), ...report.fixedColumns.map(c => row[c.key]), ...report.semesters.flatMap((term, groupIndex) => report.semesterColumns.map(column => row[`semester_${term.semester}_${column.key}`])), ...report.trailingColumns.map(c => row[c.key]), ...report.completionColumns.map(c => row[c.key])];
+          writeCells(cells);
+        }
+      } else if (type === 'consolidated') {
+        writeCells(['Sl. No.', ...report.fixedColumns.map(c => c.label), ...report.subjects.flatMap(subject => [subject.subject_code, '', '']), ...report.trailingColumns.map(c => c.label)]);
+        writeCells([...Array(report.fixedColumns.length + 1).fill(''), ...report.subjects.flatMap(() => ['EX', 'IA', 'T']), ...Array(report.trailingColumns.length).fill('')]);
+        let index = 0;
+        for (const row of report.rows) {
+          const cells = [++index, ...report.fixedColumns.map(c => row[c.key]), ...report.columns.filter(c => c.key.startsWith('subject_')).map(c => (row.consolidated_display?.[c.key] !== undefined ? row.consolidated_display[c.key] : row[c.key])), ...report.trailingColumns.map(c => row[c.key])];
+          const excelRow = sheet.addRow(cells.map(value => (value === null || value === undefined ? '' : value)));
+          report.columns.filter(c => c.key.startsWith('subject_')).forEach((column, offset) => {
+            if (row.consolidated_display?.[column.key] !== undefined) {
+              const cell = excelRow.getCell(report.fixedColumns.length + 1 + 1 + offset);
+              cell.fill = yellow;
+              cell.font = { bold: true };
+            }
+          });
+        }
+      } else {
+        writeCells([...(numbered ? ['Sl. No.'] : []), ...columns.map(c => c.label)]);
+        let index = 0;
+        for (const row of report.rows) {
+          writeCells([...(numbered ? [++index] : []), ...columns.map(c => row[c.key])]);
+        }
+      }
+      const buffer = await workbook.xlsx.writeBuffer();
+      const filename = service.filename(report).replace(/\.csv$/i, '.xlsx');
+      res.set({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${filename}"`, 'Cache-Control': 'private, no-store' });
+      res.send(buffer);
+    } catch (err) {
+      if (res.headersSent) { console.error('Report export failed:', err.message); res.destroy(); }
+      else error(res, err);
+    }
+  };
+}
+module.exports = { authorization, overview, page, api, options, csv, print, xlsx };

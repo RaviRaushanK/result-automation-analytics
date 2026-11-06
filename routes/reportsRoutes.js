@@ -16,10 +16,12 @@ router.get('/api/student-results', controller.options('student-results'));
 router.get('/api/student-semesters', controller.options('student-semesters'));
 router.get('/api/student-sessions', controller.options('student-sessions'));
 
+const xlsxTypes = ['consolidated'];
 for (const type of ['student', 'class', 'subject', 'revaluation', 'toppers', 'consolidated', 'result-analysis', 'student-progress']) {
   router.get(`/${type}`, controller.page(type));
   router.get(`/api/${type}`, controller.api(type));
   router.get(`/${type}/export.csv`, controller.csv(type));
+  if (xlsxTypes.includes(type)) router.get(`/${type}/export.xlsx`, controller.xlsx(type));
   router.get(`/${type}/print`, controller.print(type));
 }
 

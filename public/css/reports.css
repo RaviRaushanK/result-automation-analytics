@@ -99,7 +99,7 @@
 .reports-analysis-bottom .reports-summary div:last-child { border-bottom: 0; }
 .reports-page .reports-consolidated { table-layout: fixed; }
 .reports-consolidated th, .reports-consolidated td { text-align: center; border: 1px solid var(--card-border, #bbb); }
-.reports-consolidated td.reports-revaluation-cell { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; color: var(--text-primary); background: var(--secondary-bg); }
+.reports-consolidated td.reports-revaluation-cell { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; color: var(--text-primary); background: #fff3cd; font-weight: 700; }
 .reports-consolidated .reports-student-name { text-align: left; }
 .reports-page .reports-consolidated td { min-width: 0; }
 .reports-page .reports-consolidated .reports-fixed-0,
@@ -160,6 +160,7 @@
   .reports-consolidated { width: 100% !important; table-layout: auto !important; }
   .reports-consolidated col { width: auto !important; }
   .reports-consolidated td, .reports-consolidated th { font-size: 8px !important; padding: 3px !important; }
+  .reports-consolidated td.reports-revaluation-cell { background: #fff3cd !important; font-weight: 700 !important; }
   .reports-page .reports-consolidated [class*="reports-fixed-"] { position: static; }
   .reports-table tr { break-inside: avoid; }
   .reports-summary, .reports-context { break-inside: avoid; }

@@ -394,6 +394,17 @@ async function pivotConsolidated(report, rows) {
     row.subject_marks[cell.subject_id] = { external: outcome.external_marks, internal: outcome.internal_marks,
       total: outcome.marks, effective: outcome.wasRevaluated };
     for (const [component, value] of [['EX', outcome.external_marks], ['IA', outcome.internal_marks], ['T', outcome.marks]]) row[subjectKey(cell.subject_id, component)] = value;
+    // Highlight improved effective marks in the consolidated sheet without changing
+    // the displayed numeric values or adding textual annotations.
+    const improved = report.filters.mode === 'effective' && outcome.wasRevaluated && (
+      (outcome.effectiveInternal !== null && outcome.originalInternal !== null && outcome.effectiveInternal > outcome.originalInternal) ||
+      (outcome.effectiveExternal !== null && outcome.originalExternal !== null && outcome.effectiveExternal > outcome.originalExternal) ||
+      (outcome.effectiveTotal !== null && outcome.originalTotal !== null && outcome.effectiveTotal > outcome.originalTotal));
+    if (improved) {
+      for (const [component, value] of [['EX', outcome.external_marks], ['IA', outcome.internal_marks], ['T', outcome.marks]]) {
+        row.consolidated_display[subjectKey(cell.subject_id, component)] = value;
+      }
+    }
   }
   return rows.map(row => byResult.get(String(row.result_id)));
 }

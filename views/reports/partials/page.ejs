@@ -75,6 +75,9 @@
       <div class="reports-actions d-flex flex-wrap gap-2">
         <a id="reports-print" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1" target="_blank" rel="noopener"><span class="material-icons" aria-hidden="true">print</span>Print / Save PDF</a>
         <a id="reports-csv" class="btn btn-outline-primary d-inline-flex align-items-center gap-1"><span class="material-icons" aria-hidden="true">download</span>Export CSV</a>
+        <% if (reportType === 'consolidated') { %>
+        <a id="reports-xlsx" class="btn btn-outline-success d-inline-flex align-items-center gap-1"><span class="material-icons" aria-hidden="true">table_view</span>Export XLSX</a>
+        <% } %>
       </div>
     </div>
     <% if (reportType === 'result-analysis') { %><header class="reports-analysis-header" id="reports-analysis-header"></header><% } %>

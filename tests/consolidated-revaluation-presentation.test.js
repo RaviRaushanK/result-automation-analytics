@@ -38,7 +38,7 @@ test('consolidated original/effective marks stay numeric while all output paths 
     assert.equal(row.subject_41_IA, null);
     assert.equal(row.subject_41_T, 50);
     assert.equal(row.sgpa, input.sgpa);
-    assert.deepEqual(row.consolidated_display, {});
+    assert.deepEqual(row.consolidated_display, { subject_41_EX: null, subject_41_IA: null, subject_41_T: 50 });
     assert.equal(row.consolidated_display.subject_42_T, undefined);
     assert.equal(row.subject_42_T, 70);
     assert.doesNotMatch(JSON.stringify(row.consolidated_display), /Revised EX|20/);
@@ -61,7 +61,7 @@ test('consolidated original/effective marks stay numeric while all output paths 
     revisedExternal = 20;
     const components = await service.getReport('consolidated', { ...query, mode: 'effective' });
     assert.deepEqual([components.rows[0].subject_41_EX, components.rows[0].subject_41_IA, components.rows[0].subject_41_T], [20,30,50]);
-    assert.deepEqual(components.rows[0].consolidated_display, {});
+    assert.deepEqual(components.rows[0].consolidated_display, { subject_41_EX: 20, subject_41_IA: 30, subject_41_T: 50 });
     assert.equal(components.rows[0].sgpa, input.sgpa);
     const componentHtml = await render(components);
     assert.match(componentHtml, />20<\/td>.*>30<\/td>.*>50<\/td>/s);
@@ -74,15 +74,15 @@ test('consolidated original/effective marks stay numeric while all output paths 
     revisedExternal = null; revisedInternal = 35;
     const iaOnly = await service.getReport('consolidated', { ...query, mode: 'effective' });
     assert.deepEqual([iaOnly.rows[0].subject_41_EX,iaOnly.rows[0].subject_41_IA], [15,35]);
-    assert.deepEqual(iaOnly.rows[0].consolidated_display, {});
+    assert.deepEqual(iaOnly.rows[0].consolidated_display, { subject_41_EX: 15, subject_41_IA: 35, subject_41_T: 50 });
     revisedInternal = 30; revisedExternal = 20;
-    assert.deepEqual((await service.getReport('consolidated', { ...query, mode: 'effective' })).rows[0].consolidated_display, {});
+    assert.deepEqual((await service.getReport('consolidated', { ...query, mode: 'effective' })).rows[0].consolidated_display, { subject_41_EX: 20, subject_41_IA: 30, subject_41_T: 50 });
     revisedExternal = 0;
     const inconsistent = await service.getReport('consolidated', { ...query, mode: 'effective' });
     assert.equal(inconsistent.rows[0].subject_41_EX, null);
     assert.equal(inconsistent.rows[0].subject_41_IA, null);
     assert.equal(inconsistent.rows[0].subject_41_T, 50);
-    assert.deepEqual(inconsistent.rows[0].consolidated_display, {});
+    assert.deepEqual(inconsistent.rows[0].consolidated_display, { subject_41_EX: null, subject_41_IA: null, subject_41_T: 50 });
     revisedExternal = null; revisedInternal = null;
     status = 'fail'; revisedMark = 40;
     const lower = await service.getReport('consolidated', { ...query, mode: 'effective' });

@@ -20,8 +20,11 @@
  *                                          [from locked SubjectResult row — NOT from OCR]
  * RevaluationResult.original_status  ← sr.result_status
  *                                          [from locked SubjectResult row — NOT from OCR]
- * RevaluationResult.revised_marks   ← P.proposed_revised_total_marks
- *                                          [server-computed: internal + external, never from browser]
+ * RevaluationResult.revised_marks   ← max(P.proposed_revised_total_marks,
+ *                                          Number(sr.marks))  [VTU rule]
+ *                                          [server-computed: internal + external,
+ *                                           never from browser; never lower than
+ *                                           the original attempt marks]
  * RevaluationResult.revised_internal_marks / revised_external_marks
  *                                  ← explicit source evidence verified against the validated review, else NULL
  *                                    [ordinary carried Internal is not revised IA; no subtraction from total]

@@ -231,7 +231,7 @@ for (const total of [0, 40, 80]) {
     const f = fixture(), saved = f.draft(9);
     Object.assign(saved.review.proposal[0], { proposed_revised_internal_marks: total / 2, proposed_revised_external_marks: total / 2, proposed_revised_total_marks: total });
     assert.match(await f.approve(9, { revaluation_status: 'rejected', is_effective: false }), /outcome/);
-    assert.equal(f.events[0].revised_marks, total); assert.equal(f.events[0].revaluation_status, 'approved'); assert.equal(f.events[0].is_effective, true);
+    assert.equal(f.events[0].revised_marks, Math.max(total, 40)); assert.equal(f.events[0].revaluation_status, 'approved'); assert.equal(f.events[0].is_effective, true);
     assert.equal(f.sr.marks, 40);
   });
 }
