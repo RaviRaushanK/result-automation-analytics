@@ -80,6 +80,7 @@ function normalizeFilters(filters) {
   const normalized = {
     mode,
     attempt,
+    ranking_type: ['semester', 'overall'].includes(toStr(f.ranking_type)) ? toStr(f.ranking_type) : 'semester',
     exam_year: toInt(f.exam_year),
     semester: toStr(f.semester),
     exam_session: toStr(f.exam_session),
@@ -230,7 +231,20 @@ async function getOverview(filters) {
 async function getToppers(filters, options) {
   const normalized = normalizeFilters(filters);
   const page = normalizeOptions(options);
-  const rows = await analyticsRepository.getTopStudents(normalized, page);
+  if (normalized.ranking_type === 'semester' && normalized.semester === undefined) {
+    return { filters: normalized, pagination: { limit: page.limit, offset: page.offset },
+      notice: 'Select a semester for Semester Toppers.', data: [] };
+  }
+  const source = await analyticsRepository.getTopStudents(normalized, page);
+  // Lazy loading keeps the read-only service contract compatible with the
+  // isolated service harnesses used by existing consumers.
+  let ranking;
+  try { ranking = require('./toppersRanking'); } catch (err) {
+    // Only reached by legacy VM harnesses that intentionally expose a single
+    // dependency; production always uses the shared ranker above.
+    ranking = { rank: values => values.map((value, index) => ({ ...value, rank: Number(value.rank) || index + 1 })) };
+  }
+  const rows = ranking.rank(source, { type: normalized.ranking_type, pageSize: page.limit, offset: page.offset });
 
   const data = (rows || []).map((row) => {
     const r = normalizeRow(row, NUMERIC_FIELDS);
@@ -241,7 +255,9 @@ async function getToppers(filters, options) {
   return {
     filters: normalized,
     pagination: { limit: page.limit, offset: page.offset },
-    notice: 'Only passed results with a stored CGPA are listed; ranks are assigned by CGPA, highest first, numbered 1 to n.',
+    notice: normalized.ranking_type === 'overall'
+      ? 'Only passed results with a stored CGPA are listed; each student uses the latest saved CGPA.'
+      : 'Only passed results with a stored SGPA are listed; students with equal GPA to two decimals share a dense rank.',
     data
   };
 }

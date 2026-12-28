@@ -16,6 +16,13 @@
     <form id="analytics-filter-form" autocomplete="off">
       <div class="row g-3">
         <div class="col-6 col-md-3 col-lg-2">
+          <label class="form-label" for="filter-ranking-type">Ranking type</label>
+          <select class="form-select" id="filter-ranking-type" name="ranking_type">
+            <option value="semester" selected>Semester Toppers</option>
+            <option value="overall">Overall Toppers</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
           <label class="form-label" for="filter-batch">Batch</label>
           <%# Batch has no "All" option: JS lists batches newest-first and selects the latest. %>
           <select class="form-select" id="filter-batch" name="batch_id"></select>
@@ -60,9 +67,9 @@
     <div class="analytics-card">
       <h2 id="toppers-heading" class="h6 p-2 analytics-card-title">Student Performance Candidates</h2>
       <p class="analytics-note px-2 ">
-        Ranking: passed attempts, highest saved CGPA first.
+        Ranking: equal GPA values (to two decimals) share a dense rank.
       </p>
-      <details class="analytics-calculation-details analytics-note px-2"><summary>Calculation details</summary><p>Only passed results with a stored CGPA are included. Ranks are sequential, with the existing tie order unchanged. GPA is stored original data; displaying historical GPA does not certify cumulative course history. A student may have multiple result attempts.</p></details>
+      <details class="analytics-calculation-details analytics-note px-2"><summary>Calculation details</summary><p>Only passed results with stored GPA and no failed subject rows are included. Semester Toppers use stored SGPA; Overall Toppers use each student's latest saved CGPA. Students with equal GPA share the same rank; USN is used only for display order within a tie.</p></details>
       <div class="analytics-toolbar">
         <label class="analytics-search-wrap" for="toppers-search">
           <span class="material-icons" aria-hidden="true">search</span>

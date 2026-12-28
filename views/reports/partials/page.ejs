@@ -1,11 +1,19 @@
 <section class="reports-page" id="reports-page" data-report-type="<%= reportType %>">
   <header class="reports-header">
-    <div><h1><%= reportTitle %></h1><p><%= reportType === 'toppers' ? 'Ranked by original CGPA' : 'MCA Academic Reports' %></p></div>
+    <div><h1><%= reportTitle %></h1><p><%= reportType === 'toppers' ? 'Dense ranking; students with equal GPA share the same rank' : 'MCA Academic Reports' %></p></div>
     <span class="reports-view badge" id="reports-view"><%= reportType === 'revaluation' ? 'Revaluation Events' : reportType === 'toppers' ? 'Original Result' : 'Effective Result' %></span>
   </header>
 
   <form id="reports-filters" class="reports-filters" autocomplete="off">
     <div class="row g-3">
+      <% if (reportType === 'toppers') { %>
+        <div class="col-12 col-sm-6 col-lg-3" data-report-filter="ranking_type">
+          <label class="form-label" for="report-ranking_type">Ranking type</label>
+          <select class="form-select" name="ranking_type" id="report-ranking_type">
+            <option value="semester" selected>Semester Toppers</option><option value="overall">Overall Toppers</option>
+          </select>
+        </div>
+      <% } %>
       <% const filters = [ ['batch_id', 'Batch'], ...(reportType === 'student' ? [['student_id', 'Student']] : []), ...(reportType === 'student-progress' ? [] : [['semester', 'Semester'], ['exam_session_id', 'Exam Session']]), ...(reportType === 'student' ? [['attempt_no', 'Attempt']] : []), ...(['subject', 'revaluation'].includes(reportType) ? [['subject_id', 'Subject']] : []) ]; %>
       <% filters.forEach(([name, label]) => { const optional = reportType === 'revaluation' && name === 'subject_id'; %>
         <% if (reportType === 'student' && name === 'student_id') { %>
@@ -117,4 +125,4 @@
 <% } %>
 <script src="/js/reports/branding.js" defer></script>
 <script src="/js/reports/wording.js?v=20261026-1" defer></script>
-<script src="/js/reports/common.js?v=20261025-2" defer></script>
+<script src="/js/reports/common.js?v=20261228-1" defer></script>

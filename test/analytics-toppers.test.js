@@ -55,7 +55,7 @@ function topperServiceResponse() {
       return repository;
     }
   });
-  return module.exports.getToppers({ batch_id: 7 });
+  return module.exports.getToppers({ batch_id: 7, semester: '1' });
 }
 
 test('Toppers query excludes failed or CGPA-less results and ranks before pagination', async () => {
@@ -66,22 +66,20 @@ test('Toppers query excludes failed or CGPA-less results and ranks before pagina
   const { sql, replacements } = queries[0];
   assert.match(sql, /r\.result_status = 'pass'/);
   assert.match(sql, /r\.cgpa IS NOT NULL/);
-  assert.match(sql, /ROW_NUMBER\(\) OVER \(ORDER BY r\.cgpa DESC, st\.usn ASC\) AS `rank`/);
+  assert.doesNotMatch(sql, /ROW_NUMBER\(\)/);
   assert.match(sql, /HAVING SUM\(CASE WHEN .* = 'fail' THEN 1 ELSE 0 END\) = 0/);
   assert.match(sql, /ORDER BY r\.cgpa DESC, st\.usn ASC/);
-  assert.match(sql, /LIMIT :limitValue OFFSET :offsetValue/);
+  assert.doesNotMatch(sql, /LIMIT :limitValue OFFSET :offsetValue/);
   // The repository is evaluated in a VM; round-trip the replacements to
   // compare their values with this realm's native strict deep equality.
-  assert.deepEqual(JSON.parse(JSON.stringify(replacements)), {
-    examSessionIds: [1], limitValue: 25, offsetValue: 50
-  });
+  assert.deepEqual(JSON.parse(JSON.stringify(replacements)), { examSessionIds: [1] });
 });
 
 test('Toppers service returns a numeric fixed rank and describes its policy', async () => {
   const response = await topperServiceResponse();
   assert.equal(response.data[0].rank, 1);
   assert.equal(response.data[0].cgpa, 9.12);
-  assert.match(response.notice, /stored CGPA/);
+  assert.match(response.notice, /stored SGPA/);
 });
 
 test('Toppers page disables table sorting while keeping search and count', () => {

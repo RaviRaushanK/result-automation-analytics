@@ -25,7 +25,12 @@
       var marksNote = effective
         ? 'Marks: approved revaluation for this attempt; otherwise original marks. Dash = unavailable.'
         : 'Marks: original values for each selected attempt.';
-      if (report.type === 'toppers') return ['Ranking: passed attempts, highest saved CGPA first.', gpaNote];
+      if (report.type === 'toppers') return [
+        report.filters?.ranking_type === 'overall'
+          ? 'Ranking: latest saved CGPA per student across all recorded semesters; equal GPA shares a dense rank.'
+          : 'Ranking: semester SGPA; equal GPA shares a dense rank.',
+        'Tie display: USN only; GPA to 2 decimals; saved GPA unchanged.'
+      ];
       if (['student', 'subject', 'consolidated'].includes(report.type)) return [marksNote,
         report.type === 'subject' ? 'Attempts: backlog results stay separate.' : 'Backlog results stay separate. ' + gpaNote];
       if (report.type === 'class') return [

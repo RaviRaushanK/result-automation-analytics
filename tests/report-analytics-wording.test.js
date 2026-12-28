@@ -50,7 +50,7 @@ test('Toppers uses short screen copy while retaining full export explanations an
   ]);
   const notes = wording.details(report, true);
   assert.ok(notes.every(note => note.length < 65));
-  assert.deepEqual(notes, ['Ranking: passed attempts, highest saved CGPA first.', 'GPA: saved values, unchanged by revaluation.']);
+  assert.deepEqual(notes, ['Ranking: semester SGPA; equal GPA shares a dense rank.', 'Tie display: USN only; GPA to 2 decimals; saved GPA unchanged.']);
   assert.deepEqual(wording.details(report), ['Full original explanation remains available for export.']);
   assert.equal(JSON.stringify(report), before);
 });

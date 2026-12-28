@@ -7,7 +7,7 @@
   const form = document.getElementById('reports-filters');
   const el = name => document.getElementById(`report-${name}`);
   const ui = name => document.getElementById(`reports-${name}`);
-  const required = ['batch_id', ...(type === 'student' ? ['student_id'] : []), ...(type === 'student-progress' ? [] : ['semester', 'exam_session_id']), ...(type === 'subject' ? ['subject_id'] : [])];
+  const required = ['batch_id', ...(type === 'student' ? ['student_id'] : []), ...(type === 'student-progress' ? [] : (type === 'toppers' ? [] : ['semester', 'exam_session_id'])), ...(type === 'subject' ? ['subject_id'] : [])];
   const dependent = ['batch_id', ...(type === 'student' ? ['student_id'] : []), ...(type === 'student-progress' ? [] : ['semester', 'exam_session_id']), ...(type === 'student' ? ['attempt_no'] : []), ...(['subject', 'revaluation'].includes(type) ? ['subject_id'] : [])];
   let version = 0;
   let cascadeAbort;
@@ -22,8 +22,21 @@
   let studentSearchTimer;
 
   function missingRequired() {
-    const names = [...required, ...(type === 'student' && el('exam_session_id').value !== 'all' ? ['attempt_no'] : [])];
+    const names = [...required, ...(type === 'toppers' ? (el('ranking_type').value === 'overall' ? [] : ['semester']) : []), ...(type === 'student' && el('exam_session_id').value !== 'all' ? ['attempt_no'] : [])];
     return names.some(name => !el(name).value || el(name).disabled);
+  }
+
+  function syncToppersMode() {
+    if (type !== 'toppers') return;
+    const overall = el('ranking_type').value === 'overall';
+    for (const name of ['semester', 'exam_session_id']) {
+      const select = el(name); if (!select) continue;
+      select.disabled = overall;
+      select.required = !overall;
+      select.closest('[data-report-filter]')?.classList?.toggle('d-none', overall);
+      if (overall) select.value = '';
+    }
+    ready();
   }
 
   function ready() {
@@ -338,6 +351,17 @@
     const expectedVersion = version;
     const request = reportAbort;
     const query = new URLSearchParams(new FormData(form));
+    // Disabled controls are normally omitted from FormData. Make the Toppers
+    // contract explicit so switching to Overall cannot submit stale
+    // semester/session values or lose the ranking type in browser variants.
+    if (type === 'toppers') {
+      const rankingType = el('ranking_type').value || 'semester';
+      query.set('ranking_type', rankingType);
+      if (rankingType === 'overall') {
+        query.delete('semester');
+        query.delete('exam_session_id');
+      }
+    }
     query.set('page', String(page));
     generating = true;
     ready(); message('');
@@ -361,6 +385,7 @@
     if (event.target === studentSearch) return;
     clearTimeout(studentSearchTimer);
     const name = event.target.name;
+    if (type === 'toppers' && name === 'ranking_type') { syncToppersMode(); invalidate(); if (el('batch_id').value) cascade('batch_id'); return; }
     const pendingCascade = cascading ? cascadeName : undefined;
     invalidate();
     // Abort/reset downstream filters before another request can populate them.
@@ -374,6 +399,10 @@
     ui('view').textContent = type === 'revaluation' ? 'Revaluation Events' : `${el('mode').value === 'effective' ? 'Effective' : 'Original'} Result`;
   });
   form.addEventListener('submit', event => { event.preventDefault(); generate(); });
+  if (type === 'toppers') ui('generate').addEventListener('click', event => {
+    event.preventDefault();
+    generate();
+  });
   form.addEventListener('reset', event => {
     event.preventDefault();
     clearTimeout(studentSearchTimer);
@@ -383,6 +412,8 @@
     el('batch_id').value = el('batch_id').options[1]?.value || '';
     for (const name of ['exam_type', 'result_status', 'revaluation_status']) if (el(name)) el(name).value = '';
     if (el('mode')) el('mode').value = type === 'toppers' ? 'original' : 'effective';
+    if (type === 'toppers' && el('ranking_type')) el('ranking_type').value = 'semester';
+    syncToppersMode();
     if (el('pageSize')) el('pageSize').value = '25';
     ui('view').textContent = type === 'revaluation' ? 'Revaluation Events' : type === 'toppers' ? 'Original Result' : 'Effective Result';
     ui('filter-state').textContent = '';
@@ -415,6 +446,8 @@
     }
     if (version !== initialVersion) return;
     if (el('mode') && Array.from(el('mode').options).some(o => o.value === query.get('mode'))) el('mode').value = query.get('mode');
+    if (type === 'toppers' && ['semester', 'overall'].includes(query.get('ranking_type'))) el('ranking_type').value = query.get('ranking_type');
+    syncToppersMode();
     ui('view').textContent = type === 'revaluation' ? 'Revaluation Events' : `${el('mode').value === 'effective' ? 'Effective' : 'Original'} Result`;
     ready();
   }

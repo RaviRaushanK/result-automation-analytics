@@ -58,7 +58,7 @@ test('Toppers print keeps essential context and two short notes without duplicat
   assert.match(html, /MCA 2025/); assert.match(html, /Dec 2025 \/ Jan 2026/);
   assert.match(html, /Generated at<\/dt><dd>2026-10-25T17:41:38.466Z/);
   assert.equal((html.match(/class="reports-component-note"/g) || []).length, 2);
-  assert.match(html, /Ranking: passed attempts, highest saved CGPA first\./);
+  assert.match(html, /Ranking: semester SGPA; equal GPA shares a dense rank\./);
   assert.doesNotMatch(html, /Eligibility|Tie Order|GPA Basis|Long historical|Rows represent|Eligible Result Attempts|Highest Stored CGPA/);
   assert.match(html, />Eligible attempts<\/span>/); assert.match(html, />Top CGPA<\/span>/);
   assert.match(html, /<td>1<\/td><td>Test Student<\/td><td>7\.89<\/td>/);

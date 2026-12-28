@@ -6,6 +6,7 @@ const academicPolicy = require('./academicPolicy');
 const gpaFormat = require('../public/js/gpa-format');
 const reportWording = require('../public/js/reports/wording');
 const { presentSubjectOutcome } = require('./subjectOutcome');
+const toppersRanking = require('./toppersRanking');
 const TYPES = ['student', 'class', 'subject', 'revaluation', 'toppers', 'consolidated', 'result-analysis', 'student-progress'];
 const TITLES = { student: 'Student Result Report', class: 'Class Result Report', subject: 'Subject Result Report', revaluation: 'Revaluation Report', toppers: 'Toppers Report', consolidated: 'Consolidated Result Report', 'result-analysis': 'Result Analysis Report' };
 TITLES['student-progress'] = 'All Students Progress Report';
@@ -46,8 +47,9 @@ function normalize(type, query) {
   if (!TYPES.includes(type)) invalid('Unknown report.', 404);
   const f = {
     batch_id: integer(query.batch_id, 'Batch', true),
-    exam_session_id: integer(type === 'student' && query.exam_session_id === 'all' ? undefined : query.exam_session_id, 'Exam session', !['student', 'student-progress'].includes(type)),
-    semester: semester(type === 'student' && query.semester === 'all' ? undefined : query.semester, !['student', 'student-progress'].includes(type)),
+    ranking_type: choice(query.ranking_type, 'Ranking type', ['semester', 'overall'], 'semester'),
+    exam_session_id: integer(type === 'student' && query.exam_session_id === 'all' ? undefined : query.exam_session_id, 'Exam session', !['student', 'student-progress', 'toppers'].includes(type)),
+    semester: semester(type === 'student' && query.semester === 'all' ? undefined : query.semester, !['student', 'student-progress', 'toppers'].includes(type)),
     student_id: integer(query.student_id, 'Student', type === 'student'),
     subject_id: integer(query.subject_id, 'Subject', type === 'subject'),
     attempt_no: integer(query.attempt_no, 'Attempt'),
@@ -65,6 +67,8 @@ function normalize(type, query) {
   if (type === 'student' && f.attempt_no && !f.exam_session_id) invalid('An exact attempt requires a specific exam session.');
   if (type === 'class' && (f.subject_id || f.revaluation_status)) invalid('Unsupported Class Result filter.');
   if (type === 'toppers' && (f.subject_id || f.revaluation_status || f.result_status)) invalid('Unsupported Toppers filter.');
+  if (type === 'toppers' && f.ranking_type === 'overall') { f.semester = undefined; f.exam_session_id = undefined; }
+  if (type === 'toppers' && f.ranking_type === 'semester' && !f.semester) invalid('Semester is required for Semester Toppers.');
   if (type === 'consolidated' && (f.subject_id || f.revaluation_status || f.result_status)) invalid('Unsupported Consolidated Result filter.');
   if (type === 'result-analysis' && (f.subject_id || f.revaluation_status || f.result_status || f.exam_type)) invalid('Unsupported Result Analysis filter.');
   if (type === 'student-progress' && (f.exam_session_id || f.semester || f.subject_id || f.exam_type || f.result_status || f.revaluation_status)) invalid('Student Progress supports Batch and Result View only.');
@@ -81,8 +85,8 @@ async function requireBatch(batchId) {
 
 async function context(type, f) {
   const batch = await requireBatch(f.batch_id);
-  const session = await repository.session(f.exam_session_id, f.batch_id, f.semester);
-  if (!session) invalid('Exam session does not belong to the selected batch and semester.', 404);
+  const session = f.exam_session_id ? await repository.session(f.exam_session_id, f.batch_id, f.semester) : undefined;
+  if (f.exam_session_id && !session) invalid('Exam session does not belong to the selected batch and semester.', 404);
   const meta = { batch, session };
   if (f.subject_id) {
     meta.subject = await repository.subject(f.subject_id, f.exam_session_id);
@@ -125,7 +129,9 @@ function columns(type, mode) {
   let pairs;
   if (type === 'student') pairs = [['subject_code', 'Subject Code'], ['subject_name', 'Subject Name'], ['credits', 'Credits'], ...outcome];
   if (type === 'class') pairs = [...identity, ...attempt, ['subjects', 'Subjects'], ['passed', 'Passed'], ['failed', 'Failed'], ['result_status', 'Result'], ...(mode === 'original' ? [['sgpa', 'SGPA'], ['cgpa', 'CGPA']] : [])];
-  if (type === 'toppers') pairs = [['position', 'Rank'], ...identity, ...attempt, ['subjects', 'Subjects'], ['passed', 'Passed'], ['total_marks', 'Total'], ['sgpa', 'SGPA'], ['cgpa', 'CGPA'], ['percentage', '% Percentage'], ['result_status', 'Result']];
+  if (type === 'toppers') pairs = mode === 'overall'
+    ? [['rank', 'Rank'], ...identity, ['cgpa', 'CGPA'], ['result_status', 'Result']]
+    : [['rank', 'Rank'], ...identity, ...attempt, ['subjects', 'Subjects'], ['passed', 'Passed'], ['total_marks', 'Total'], ['sgpa', 'SGPA'], ['cgpa', 'CGPA'], ['percentage', '% Percentage'], ['result_status', 'Result']];
   if (type === 'subject') pairs = [...identity, ...attempt, ...outcome];
   if (type === 'revaluation') pairs = [...identity, ...attempt, ['subject_code', 'Subject Code'], ['subject_name', 'Subject Name'], ['revaluation_no', 'Revaluation No.'],
     ['original_internal_marks', 'Original IA'], ['original_external_marks', 'Original EX'],
@@ -216,6 +222,20 @@ async function prepare(type, query) {
   if (type === 'result-analysis') return resultAnalysisReport(filters);
   if (type === 'student-progress') return prepareProgress(filters);
   const meta = await context(type, filters);
+  if (type === 'toppers') {
+    const candidates = await repository.topperRows(filters);
+    const allRows = toppersRanking.rank(candidates, { type: filters.ranking_type });
+    const totalRows = allRows.length;
+    const pageSize = filters.pageSize;
+    const totalPages = Math.ceil(totalRows / pageSize);
+    const report = { type, title: TITLES[type], filters, meta,
+      metrics: [['Eligible Students', totalRows], ['Highest GPA', allRows[0]?.gpa ?? '-']],
+      columns: columns(type, filters.ranking_type),
+      pagination: { page: Math.min(filters.page, Math.max(totalPages, 1)), pageSize, totalRows, totalPages },
+      allRows, generatedAt: new Date().toISOString() };
+    report.context = contextLines(report);
+    return report;
+  }
   const summary = await repository.summary(type, filters);
   const totalRows = Number(summary.total_rows) || 0;
   const pageSize = type === 'student' ? Math.max(totalRows, 1) : filters.pageSize;
@@ -237,6 +257,11 @@ async function prepare(type, query) {
 async function getReport(type, query) {
   const report = await prepare(type, query);
   if (type === 'student' || type === 'result-analysis') return report;
+  if (type === 'toppers') {
+    const { page, pageSize } = report.pagination;
+    report.rows = toppersRanking.rank(report.allRows, { type: report.filters.ranking_type, pageSize, offset: (page - 1) * pageSize });
+    return report;
+  }
   const { page, pageSize } = report.pagination;
   if (type === 'student-progress') {
     report.rows = await progressRows(report, pageSize, (page - 1) * pageSize);
@@ -249,6 +274,7 @@ async function getReport(type, query) {
 }
 
 async function* fullRows(report) {
+  if (report.type === 'toppers') { yield* report.allRows; return; }
   if (report.type === 'student' || report.type === 'result-analysis') { yield* report.rows; return; }
   // Full exports are fetched in chunks without the preview's page-size cap.
   for (let offset = 0; ; offset += 1000) {
@@ -444,12 +470,15 @@ function filename(report) {
 function contextLines(report) {
   const { batch, session, student, subject, result } = report.meta;
   if (report.type === 'student-progress') return [['Programme', 'MCA'], ['Batch', batch.batch_name], ['Admission Year', batch.start_year], ['Result View', `${report.filters.mode === 'effective' ? 'Effective' : 'Original'} Result`], ['Generated At', report.generatedAt]];
-  const lines = [['Programme', 'MCA'], ['Batch', batch.batch_name], ['Semester', session?.semester || report.filters.semester || 'All Recorded Semesters'], ['Exam Session', session ? academicPolicy.formatExamPeriod(session) : 'All Exam Sessions']];
+  const covered = report.type === 'toppers' && report.filters.ranking_type === 'overall'
+    ? [...new Set((report.allRows || []).map(row => row.semester).filter(value => value !== null && value !== undefined))].sort((a, b) => String(a).localeCompare(String(b), 'en', { numeric: true })).join(', ')
+    : undefined;
+  const lines = [['Programme', 'MCA'], ['Batch', batch.batch_name], ...(report.type === 'toppers' ? [['Ranking Type', report.filters.ranking_type === 'overall' ? 'Overall Toppers' : 'Semester Toppers']] : []), ['Semester', covered || session?.semester || report.filters.semester || 'All Recorded Semesters'], ['Exam Session', session ? academicPolicy.formatExamPeriod(session) : 'All Exam Sessions']];
   if (student) lines.push(['USN', student.usn], ['Student Name', student.student_name]);
   if (student && result) lines.push(['Attempt', `${result.attempt_no} - ${result.exam_type}`]);
   if (subject) lines.push(['Subject', `${subject.subject_code} - ${subject.subject_name}`], ['Credits', subject.credits], ['Max Marks', subject.max_marks]);
   if (report.type !== 'revaluation') lines.push(['Result View', `${report.filters.mode === 'effective' ? 'Effective' : 'Original'} Result`]);
-  if (report.type === 'toppers') lines.push(['Ranking Basis', 'Stored original CGPA, descending'], ['Eligibility', 'Stored passing result, non-NULL CGPA, no failed original subject rows'], ['Tie Order', 'USN, attempt number, result ID']);
+  if (report.type === 'toppers') lines.push(['Ranking Basis', report.filters.ranking_type === 'overall' ? 'Latest saved CGPA across all recorded semesters' : 'Stored semester SGPA, descending'], ['Eligibility', 'Stored passing result, non-NULL GPA, no failed original subject rows'], ['Tie Rule', 'Students with equal GPA share the same rank'], ['Tie Display Order', 'USN']);
   if (['student','class','toppers','consolidated'].includes(report.type)) lines.push(['GPA Basis', reportWording.gpa]);
   if (report.type === 'consolidated' && report.filters.mode === 'effective') lines.push(['Marks Basis', reportWording.marks]);
   if (report.type === 'result-analysis') lines.push(['Participation Basis', 'Exact Result attempts; REGULAR vs BACKLOG (including historical SUPPLEMENTARY / REPEAT)']);

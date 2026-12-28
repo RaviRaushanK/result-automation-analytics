@@ -124,7 +124,9 @@ function dataset(type, f) {
           COUNT(q.marks) AS known_marks, SUM(q.max_marks > 0) AS valid_maxima,` : ''}
         SUM(q.result_status = 'pass') AS passed, SUM(q.result_status = 'fail') AS failed
         FROM (${subjectRows(f)}) q GROUP BY q.result_id) a ON a.result_id = r.result_id
-      WHERE rs.exam_session_id = :exam_session_id AND rs.batch_id = :batch_id
+      WHERE rs.batch_id = :batch_id
+      ${f.exam_session_id ? 'AND rs.exam_session_id = :exam_session_id' : ''}
+      ${f.semester !== undefined ? 'AND rs.semester = :semester' : ''}
       ${f.exam_type ? 'AND r.exam_type = :exam_type' : ''}`;
   }
   return `SELECT rv.revaluation_id, r.student_id, st.usn, st.student_name, r.attempt_no, r.exam_type,
@@ -168,6 +170,11 @@ async function rows(type, f, limit, offset) {
     : type === 'revaluation' ? 'q.usn, q.attempt_no, q.subject_code, q.revaluation_no, q.revaluation_id'
       : ['class', 'consolidated'].includes(type) ? 'q.usn, q.attempt_no, q.result_id' : 'q.usn, q.attempt_no, q.subject_result_id';
   return select(`SELECT q.* FROM (${filtered(type, f)}) q ORDER BY ${order} LIMIT :limit OFFSET :offset`, { ...f, limit, offset });
+}
+
+async function topperRows(f) {
+  return select(`SELECT q.* FROM (${filtered('toppers', f)}) q
+    ORDER BY q.cgpa DESC, q.usn, q.attempt_no, q.result_id`, f);
 }
 
 async function studentResults(f) {
@@ -253,5 +260,5 @@ async function progressSubjectHistory(f, studentIds) {
   return select(subjectRows(scoped), scoped);
 }
 
-module.exports = { batch, session, student, subject, options, summary, rows, studentResults, studentSubjects, sessionSubjects, consolidatedSubjects, subjectAnalysis, subjectStaff,
+module.exports = { batch, session, student, subject, options, summary, rows, topperRows, studentResults, studentSubjects, sessionSubjects, consolidatedSubjects, subjectAnalysis, subjectStaff,
   progressSemesters, progressRequiredSubjects, progressStudentCount, progressStudents, progressResults, progressSubjectHistory, EFFECTIVE_EVENT_JOIN };

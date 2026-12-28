@@ -71,6 +71,7 @@ const {
 
 const MODES = ['original', 'effective'];
 const ATTEMPTS = ['all', 'latest'];
+const RANKING_TYPES = ['semester', 'overall'];
 const SUBJECT_STATUSES = ['pass', 'fail'];
 const { EXAM_TYPES } = require('../services/academicPolicy');
 const FILTER_SCOPES = ['years', 'semesters', 'departments', 'batches', 'sessions', 'subjects'];
@@ -132,6 +133,7 @@ function normalizeFilters(filters) {
   const normalized = {
     mode: allowlisted(f.mode, MODES) || 'original',
     attempt: allowlisted(f.attempt, ATTEMPTS) || 'all',
+    ranking_type: allowlisted(f.ranking_type, RANKING_TYPES) || 'semester',
     exam_session_id: toInt(f.exam_session_id),
     exam_year: toInt(f.exam_year),
     semester: toStr(f.semester),
@@ -596,8 +598,8 @@ async function getStudentAnalytics(filters, options) {
       AVG(${base.marksExpr}) AS avgMarks
     ${base.whereSql}
     GROUP BY st.student_id, st.usn, st.student_name, r.result_id, r.exam_session_id,
-             rs.exam_year, rs.semester, r.attempt_no, r.exam_type, r.sgpa,
-             r.cgpa, r.result_status
+             rs.exam_year, rs.semester, rs.exam_start_month, rs.exam_start_year,
+             r.attempt_no, r.exam_type, r.sgpa, r.cgpa, r.result_status
     ORDER BY st.usn ASC, rs.exam_year ASC, rs.semester ASC, r.attempt_no ASC
     ${page.limitSql}${page.offsetSql}
   `, { ...params, ...page.params });
@@ -615,8 +617,6 @@ async function getTopStudents(filters, options) {
   const params = {};
   const base = buildSubjectQueryBase(f, resolved, params);
   if (base === null) return [];
-  const page = pagination(options);
-
   return select(`
     SELECT
       st.student_id       AS studentId,
@@ -635,17 +635,16 @@ async function getTopStudents(filters, options) {
       SUM(CASE WHEN ${base.statusExpr} = 'pass' THEN 1 ELSE 0 END) AS passed,
       SUM(CASE WHEN ${base.statusExpr} = 'fail' THEN 1 ELSE 0 END) AS failed,
       AVG(${base.marksExpr}) AS avgMarks,
-      ROW_NUMBER() OVER (ORDER BY r.cgpa DESC, st.usn ASC) AS \`rank\`
+      rs.exam_start_month AS examStartMonth, rs.exam_start_year AS examStartYear
     ${base.whereSql}
       AND r.result_status = 'pass'
       AND r.cgpa IS NOT NULL
     GROUP BY st.student_id, st.usn, st.student_name, r.result_id, r.exam_session_id,
-             rs.exam_year, rs.semester, r.attempt_no, r.exam_type, r.sgpa,
-             r.cgpa, r.result_status
+             rs.exam_year, rs.semester, rs.exam_start_month, rs.exam_start_year,
+             r.attempt_no, r.exam_type, r.sgpa, r.cgpa, r.result_status
     HAVING SUM(CASE WHEN ${base.statusExpr} = 'fail' THEN 1 ELSE 0 END) = 0
-    ORDER BY r.cgpa DESC, st.usn ASC
-    ${page.limitSql}${page.offsetSql}
-  `, { ...params, ...page.params });
+    ORDER BY r.cgpa DESC, st.usn ASC, r.result_id ASC
+  `, params);
 }
 
 /**

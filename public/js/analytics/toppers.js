@@ -14,8 +14,10 @@
   const sessionSel = document.getElementById('filter-session');
   const attemptSel = document.getElementById('filter-attempt');
   const modeSel = document.getElementById('filter-mode');
+  const rankingSel = document.getElementById('filter-ranking-type');
   const examTypeSel = document.getElementById('filter-exam-type');
   var initialQuery = new URLSearchParams(location.search);
+  if (['semester', 'overall'].includes(initialQuery.get('ranking_type'))) rankingSel.value = initialQuery.get('ranking_type');
   if (['original', 'effective'].includes(initialQuery.get('mode'))) modeSel.value = initialQuery.get('mode');
   if (['latest', 'all'].includes(initialQuery.get('attempt'))) attemptSel.value = initialQuery.get('attempt');
   if (examTypeSel && ['REGULAR', 'BACKLOG'].includes(initialQuery.get('exam_type'))) examTypeSel.value = initialQuery.get('exam_type');
@@ -72,7 +74,7 @@
         var tr = document.createElement('tr');
         tr.className = 'analytics-table-empty-row';
         var td = document.createElement('td');
-        td.setAttribute('colspan', '8');
+        td.setAttribute('colspan', rankingSel.value === 'overall' ? '5' : '8');
         td.className = 'analytics-table-empty';
         td.textContent = 'Loading…';
         tr.appendChild(td);
@@ -92,8 +94,21 @@
     if (ss) p.set('exam_session_id', ss);
     if (att && att !== 'latest') p.set('attempt', att);
     if (m) p.set('mode', m);
+    p.set('ranking_type', rankingSel.value);
     if (examTypeSel && examTypeSel.value) p.set('exam_type', examTypeSel.value);
     return p;
+  }
+
+  function syncRankingType() {
+    var overall = rankingSel.value === 'overall';
+    semSel.disabled = overall; sessionSel.disabled = overall;
+    semSel.closest('.col-6')?.classList.toggle('d-none', overall);
+    sessionSel.closest('.col-6')?.classList.toggle('d-none', overall);
+    if (overall) { semSel.value = ''; sessionSel.value = ''; }
+    var head = document.querySelector('#toppers-table thead tr');
+    if (head) head.innerHTML = overall
+      ? '<th scope="col" data-nosort>Rank</th><th scope="col" data-nosort>USN</th><th scope="col" data-nosort>Student Name</th><th scope="col" data-nosort>CGPA</th><th scope="col" data-nosort>Result</th>'
+      : '<th scope="col" data-nosort>Rank</th><th scope="col" data-nosort>USN</th><th scope="col" data-nosort>Student Name</th><th scope="col" data-nosort>Semester</th><th scope="col" data-nosort>Attempt</th><th scope="col" data-nosort>Stored SGPA</th><th scope="col" data-nosort>Stored CGPA</th><th scope="col" data-nosort>Result Status</th>';
   }
 
   function qs(p) { var s = p.toString(); return s ? '?' + s : ''; }
@@ -205,14 +220,13 @@
 
   function renderRow(row) {
     var tr = document.createElement('tr');
+    var overall = rankingSel.value === 'overall';
     tr.innerHTML =
       '<td>' + (row.rank != null ? esc(row.rank) : '—') + '</td>' +
       '<td>' + esc(row.usn) + '</td>' +
       '<td>' + esc(row.studentName) + '</td>' +
-      '<td>' + esc(row.semester) + '</td>' +
-      '<td>' + (row.attemptNo != null ? esc(row.attemptNo) : '—') + '</td>' +
-      '<td>' + (GpaFormat.format(row.sgpa)) + '</td>' +
-      '<td>' + (GpaFormat.format(row.cgpa)) + '</td>' +
+      (overall ? '<td>' + GpaFormat.format(row.cgpa) + '</td>' :
+        '<td>' + esc(row.semester) + '</td>' + '<td>' + (row.attemptNo != null ? esc(row.attemptNo) : '—') + '</td>' + '<td>' + GpaFormat.format(row.sgpa) + '</td>' + '<td>' + GpaFormat.format(row.cgpa) + '</td>') +
       '<td>' + statusBadge(row.parentStatus || row.resultStatus) + '</td>';
     return tr;
   }
@@ -235,7 +249,7 @@
         var tr = document.createElement('tr');
         tr.className = 'analytics-table-empty-row';
         var td = document.createElement('td');
-        td.setAttribute('colspan', '8');
+        td.setAttribute('colspan', rankingSel.value === 'overall' ? '5' : '8');
         td.className = 'analytics-table-empty';
         td.textContent = 'No candidate data found for the selected filters.';
         tr.appendChild(td);
@@ -256,7 +270,7 @@
         var tr = document.createElement('tr');
         tr.className = 'analytics-table-empty-row';
         var td = document.createElement('td');
-        td.setAttribute('colspan', '8');
+        td.setAttribute('colspan', rankingSel.value === 'overall' ? '5' : '8');
         td.className = 'analytics-table-empty';
         td.textContent = 'Unable to load analytics data. Please try again.';
         tr.appendChild(td);
@@ -274,6 +288,7 @@
       // Let the browser restore its own defaults first, then re-list the options
       // so Batch falls back to the latest batch, and reload.
       setTimeout(function () {
+        syncRankingType();
         refreshDepends('all').then(function () { loadToppers(true); });
       }, 0);
     });
@@ -282,6 +297,7 @@
   if (batchSel) batchSel.addEventListener('change', function () { refreshDepends('batch'); });
   if (sessionSel) sessionSel.addEventListener('change', function () { refreshDepends('session'); });
   if (modeSel) modeSel.addEventListener('change', function () { updateModeBadge(modeSel.value); loadToppers(true); });
+  if (rankingSel) rankingSel.addEventListener('change', function () { syncRankingType(); refreshDepends('all').then(function () { loadToppers(true); }); });
 
   // Pagination + search/count table enhancements (sorting is disabled for Toppers).
   if (prevBtn) prevBtn.addEventListener('click', function () {
@@ -302,5 +318,6 @@
   // Populate the option lists first: the default Batch comes from the
   // API ordering, so the first request must wait for those options.
   updateModeBadge('original');
+  syncRankingType();
   refreshDepends('all').then(function () { loadToppers(true); }, function () { loadToppers(true); });
 })();
