@@ -128,7 +128,7 @@ function columns(type, mode) {
   const outcome = [['internal_marks', 'IA'], ['external_marks', 'External'], ['marks', 'Total'], ['max_marks', 'Max Marks'], ['grade', 'Grade'], ['result_status', 'Result']];
   let pairs;
   if (type === 'student') pairs = [['subject_code', 'Subject Code'], ['subject_name', 'Subject Name'], ['credits', 'Credits'], ...outcome];
-  if (type === 'class') pairs = [...identity, ...attempt, ['subjects', 'Subjects'], ['passed', 'Passed'], ['failed', 'Failed'], ['result_status', 'Result'], ...(mode === 'original' ? [['sgpa', 'SGPA'], ['cgpa', 'CGPA']] : [])];
+  if (type === 'class') pairs = [...identity, ...attempt, ['subjects', 'Subjects'], ['passed', 'Passed'], ['failed', 'Failed'], ['result_status', 'Result'], ['sgpa', 'SGPA'], ['cgpa', 'CGPA']];
   if (type === 'toppers') pairs = mode === 'overall'
     ? [['rank', 'Rank'], ...identity, ['cgpa', 'CGPA'], ['result_status', 'Result']]
     : [['rank', 'Rank'], ...identity, ...attempt, ['subjects', 'Subjects'], ['passed', 'Passed'], ['total_marks', 'Total'], ['sgpa', 'SGPA'], ['cgpa', 'CGPA'], ['percentage', '% Percentage'], ['result_status', 'Result']];
@@ -159,6 +159,10 @@ async function studentReport(filters) {
     if (!session) invalid('Exam session does not belong to the selected batch and semester.', 404);
   }
   const results = await repository.studentResults(filters);
+  if (filters.mode === 'effective' && results.length) {
+    const data = await academicOutcomes.load(filters.batch_id, [filters.student_id], 'effective');
+    for (const result of results) Object.assign(result, academicOutcomes.resultOutcome(data, result.result_id) || {});
+  }
   if (session) {
     if (!results.length) invalid('The selected result attempt was not found for this student.', 404);
     if (!filters.attempt_no && results.length > 1) invalid('Select an attempt for this student and session.');
@@ -246,7 +250,7 @@ async function prepare(type, query) {
   if (type === 'consolidated') {
     report.subjects = await repository.sessionSubjects(filters);
     report.fixedColumns = [['usn', 'USN'], ['student_name', 'Name'], ['attempt_no', 'Attempt'], ['exam_type', 'Exam Type']].map(([key, label]) => ({ key, label }));
-    report.trailingColumns = [['total_marks', 'TOTAL'], ['percentage', '%'], ['sgpa', filters.mode === 'effective' ? 'SGPA (Stored)' : 'SGPA']].map(([key, label]) => ({ key, label }));
+    report.trailingColumns = [['total_marks', 'TOTAL'], ['percentage', '%'], ['sgpa', 'SGPA']].map(([key, label]) => ({ key, label }));
     report.columns = [...report.fixedColumns, ...report.subjects.flatMap(subject => ['EX', 'IA', 'T'].map(component => ({ key: subjectKey(subject.subject_id, component), label: `${subject.subject_code} ${component}` }))), ...report.trailingColumns];
     report.metrics.splice(2, 0, ['Subjects', report.subjects.length]);
   }
@@ -268,6 +272,7 @@ async function getReport(type, query) {
     return report;
   }
   report.rows = await repository.rows(type, report.filters, pageSize, (page - 1) * pageSize);
+  if (report.filters.mode === 'effective' && ['class', 'consolidated'].includes(type)) report.rows = await enrichEffectiveResultRows(report);
   if (type === 'subject') report.rows = report.rows.map(row => presentSubjectOutcome(row, report.filters.mode));
   if (type === 'consolidated') report.rows = await pivotConsolidated(report, report.rows);
   return report;
@@ -279,11 +284,24 @@ async function* fullRows(report) {
   // Full exports are fetched in chunks without the preview's page-size cap.
   for (let offset = 0; ; offset += 1000) {
     let rows = report.type === 'student-progress' ? await progressRows(report, 1000, offset) : await repository.rows(report.type, report.filters, 1000, offset);
+    if (report.filters.mode === 'effective' && ['class', 'consolidated'].includes(report.type)) rows = await enrichEffectiveResultRows({ ...report, rows });
     if (report.type === 'subject') rows = rows.map(row => presentSubjectOutcome(row, report.filters.mode));
     if (report.type === 'consolidated') rows = await pivotConsolidated(report, rows);
     for (const row of rows) yield row;
     if (rows.length < 1000) break;
   }
+}
+
+async function enrichEffectiveResultRows(report) {
+  const ids = [...new Set(report.rows.map(row => row.result_id).filter(Boolean))];
+  if (!ids.length) return report.rows;
+  const studentIds = [...new Set(report.rows.map(row => row.student_id).filter(Boolean))];
+  const data = await academicOutcomes.load(report.filters.batch_id, studentIds, 'effective');
+  const outcomes = new Map(ids.map(id => [String(id), academicOutcomes.resultOutcome(data, id)]));
+  return report.rows.map(row => {
+    const outcome = outcomes.get(String(row.result_id));
+    return outcome ? { ...row, ...outcome } : row;
+  });
 }
 
 function resultOrder(a, b) {
@@ -308,8 +326,10 @@ async function prepareProgress(filters) {
     fixedColumns: [['usn', 'USN'], ['student_name', 'Name'], ['category', 'Category']].map(([key, label]) => ({ key, label })),
     semesterColumns: PROGRESS_FIELDS.map(([key, label]) => ({ key, label })), trailingColumns: [{ key: 'latest_cgpa', label: 'Cumulative CGPA' }],
     formalTitle: `Results of Students Admitted during the Year ${batch.start_year}`,
-    notes: ['Marks and SGPA represent the first verified full-semester regular sitting. Backlog clearance uses course-level examination history across sittings; later marks do not replace the regular total.',
-      'Cumulative CGPA is shown only when its grading and course history are verified. GPA remains on the original result basis after revaluation. A dash indicates unavailable or incomplete academic evidence.',
+    notes: [filters.mode === 'effective'
+      ? 'Effective Result reflects approved revaluations and cleared backlog attempts in marks, SGPA, CGPA, and completion flags.'
+      : 'Original Result displays the original Attempt 1 marks and stored GPA values.',
+      'Backlog clearance uses course-level examination history across sittings. A dash indicates unavailable or incomplete academic evidence.',
       'Year completion requires both semesters (1-2, 3-4, etc.). Missing or unverified semesters remain unavailable; backlog completion requires verified later retake clearance.'],
     metrics: [['Students', totalRows], ['Semesters Available', semesters.length]],
     pagination: { page: Math.min(filters.page, Math.max(totalPages, 1)), pageSize: filters.pageSize, totalRows, totalPages }, generatedAt: new Date().toISOString() };
@@ -327,22 +347,45 @@ async function progressRows(report, limit, offset) {
   const students = await repository.progressStudents(report.filters, limit, offset);
   const ids = students.map(student => student.student_id);
   const data = await academicOutcomes.load(report.filters.batch_id, ids, report.filters.mode);
-  const original = { ...data, subjects: data.subjects.map(subject => ({ ...subject, outcome_status: subject.result_status, outcome_marks: subject.marks, outcome_grade: subject.grade })) };
+  // Repository loads explicitly tag their overlay dataset. Keeping this guard
+  // also makes legacy test/adaptor fixtures behave as original snapshots.
+  const effective = report.filters.mode === 'effective';
+  const effectiveData = effective && data.mode === undefined ? { ...data, mode: 'effective' } : data;
+  const attempt1Results = data.results.filter(result => result.exam_type === 'REGULAR' && Number(result.attempt_no) === 1);
+  const attempt1Ids = new Set(attempt1Results.map(result => String(result.result_id)));
+  const attempt1Original = {
+    ...data,
+    mode: 'original',
+    results: attempt1Results,
+    subjects: data.subjects
+      .filter(subject => attempt1Ids.has(String(subject.result_id)))
+      .map(subject => ({ ...subject, outcome_status: subject.result_status, outcome_marks: subject.marks, outcome_grade: subject.grade }))
+  };
+  const viewData = effective ? effectiveData : attempt1Original;
   function verifiedCgpa(result) {
     if (result.cgpa == null || !Number(result.cgpa_is_cumulative) || !['CALCULATED','SOURCE_DOCUMENT'].includes(result.cgpa_source)) return null;
     if (result.cgpa_source === 'SOURCE_DOCUMENT') return result.cgpa;
-    const value = academicOutcomes.cumulative(original, result.student_id, result.semester, academicPolicy.period(result));
+    const value = academicOutcomes.cumulative(attempt1Original, result.student_id, result.semester, academicPolicy.period(result));
     return value !== null && value === Number(result.cgpa) ? result.cgpa : null;
   }
   return students.map(student => {
-    const history = data.results.filter(result => String(result.student_id) === String(student.student_id)).sort(resultOrder);
+    const history = viewData.results.filter(result => String(result.student_id) === String(student.student_id)).sort(resultOrder);
     const row = { ...student, semesters: {}, academic_years: {}, latest_cgpa: null };
     for (const term of report.semesters) {
-      const outcome = academicOutcomes.semesterOutcome(data, student.student_id, term.semester);
+      const outcome = academicOutcomes.semesterOutcome(viewData, student.student_id, term.semester);
       const displayed = outcome.firstAttempt !== '-' ? outcome.firstRegularResult : null;
       const values = { marks: null, sgpa: null, cgpa: null, first_attempt: '-', supplementary_pass: '-', displayed_result: displayed || null };
-      if (displayed) {
-        const sitting = data.subjects.filter(subject => String(subject.result_id) === String(displayed.result_id));
+      if (effective) {
+        const accepted = outcome.courses.map(course => course.acceptedAttempt);
+        if (accepted.length === outcome.courses.length && accepted.every(subject => subject && subject.outcome_marks !== null && subject.outcome_marks !== undefined
+          && subject.outcome_grade_point !== null && subject.outcome_grade_point !== undefined && subject.credits_snapshot !== null && subject.credits_snapshot !== undefined)) {
+          values.marks = accepted.reduce((sum, subject) => sum + Number(subject.outcome_marks), 0);
+          const credits = accepted.reduce((sum, subject) => sum + Number(subject.credits_snapshot), 0);
+          values.sgpa = credits > 0 ? Number((accepted.reduce((sum, subject) => sum + Number(subject.outcome_grade_point) * Number(subject.credits_snapshot), 0) / credits).toFixed(2)) : null;
+        }
+        values.cgpa = academicOutcomes.cumulative(data, student.student_id, term.semester);
+      } else if (displayed) {
+        const sitting = viewData.subjects.filter(subject => String(subject.result_id) === String(displayed.result_id));
         values.marks = sitting.every(subject => subject.outcome_marks !== null) ? sitting.reduce((sum, subject) => sum + Number(subject.outcome_marks), 0) : null;
         values.sgpa = displayed.sgpa_source === 'UNKNOWN' ? null : displayed.sgpa;
         values.cgpa = verifiedCgpa(displayed);
@@ -353,14 +396,14 @@ async function progressRows(report, limit, offset) {
       for (const [field] of PROGRESS_FIELDS) row[progressKey(term.semester, field)] = values[field];
     }
     for (const year of report.academicYears) {
-      const outcome = academicOutcomes.academicYearOutcome(data, student.student_id, year.semesters);
+      const outcome = academicOutcomes.academicYearOutcome(viewData, student.student_id, year.semesters);
       row.academic_years[year.year] = outcome;
       row[progressYearKey(year.year, 'with_backlog')] = outcome.withBacklog;
       row[progressYearKey(year.year, 'without_backlog')] = outcome.withoutBacklog;
     }
     const throughSemester = Math.max(0, ...history.map(result => Number(result.semester)).filter(Number.isInteger));
-    row.latest_cgpa = academicOutcomes.cumulative(original, student.student_id, throughSemester);
-    if (row.latest_cgpa !== null) row.latest_cgpa_source = { basis: 'original_course_history', through_semester: throughSemester };
+    row.latest_cgpa = academicOutcomes.cumulative(viewData, student.student_id, throughSemester);
+    if (row.latest_cgpa !== null) row.latest_cgpa_source = { basis: effective ? 'effective_course_history' : 'original_attempt1_history', through_semester: throughSemester };
     return row;
   });
 }

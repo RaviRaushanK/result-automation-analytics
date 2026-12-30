@@ -92,7 +92,13 @@ test('service forwards batch and Original/Effective mode using batched history, 
     repository.progressStudentCount = async f => { assert.equal(f.batch_id, 9); return { total_rows: 1 }; };
     repository.progressStudents = async () => students;
     repository.progressSemesters = async () => [{ semester: '1' }];
-    outcomes.load = async (batch, ids, mode) => { calls.push({ batch, ids, mode }); return ids.length ? fixture(mode === 'effective' ? 'pass' : 'fail') : { courses: fixture().courses, results: [], subjects: [] }; };
+    outcomes.load = async (batch, ids, mode) => {
+      calls.push({ batch, ids, mode });
+      if (!ids.length) return { courses: fixture().courses, results: [], subjects: [] };
+      const data = fixture(mode === 'effective' ? 'pass' : 'fail');
+      data.results[0].attempt_no = 1; data.subjects[0].attempt_no = 1;
+      return data;
+    };
     assert.equal((await service.getProgress({ batch_id: '9', mode: 'original' })).summary.uncleared, 1);
     assert.equal((await service.getProgress({ batch_id: '9' })).summary.withoutBacklog, 1);
     assert.equal(calls.length, 2); assert.ok(calls.every(c => c.batch === 9));
@@ -100,6 +106,33 @@ test('service forwards batch and Original/Effective mode using batched history, 
     await assert.rejects(service.getProgress({ batch_id: 9 }), /Database unavailable/);
   } finally {
     repository.batch = saved.batch; repository.progressStudentCount = saved.count; repository.progressStudents = saved.students; repository.progressSemesters = saved.terms; outcomes.load = saved.load;
+  }
+});
+
+test('effective mode is preserved in per-student history for revaluation clearance', async () => {
+  const saved = { batch: repository.batch, count: repository.progressStudentCount, students: repository.progressStudents, terms: repository.progressSemesters, load: outcomes.load };
+  const courses = [1, 2].map(semester => ({ course_id: semester, semester: String(semester), subject_code: `C${semester}`,
+    status: 'active', is_required: true, roster_verified: true, credits: 4 }));
+  const sem1 = { student_id: 1, result_id: 1, exam_session_id: 1, semester: '1', exam_type: 'REGULAR', attempt_no: 1, exam_session: 'Dec', exam_year: 2025 };
+  const sem2 = { student_id: 1, result_id: 2, exam_session_id: 2, semester: '2', exam_type: 'REGULAR', attempt_no: 1, exam_session: 'Jun', exam_year: 2026 };
+  const base = { courses, results: [sem1, sem2], subjects: [
+    { ...sem1, course_id: 1, result_status: 'fail', outcome_status: 'pass' },
+    { ...sem2, course_id: 2, result_status: 'pass', outcome_status: 'pass' }
+  ] };
+  try {
+    repository.batch = async () => ({ batch_id: 1, start_year: 2025, end_year: 2027 });
+    repository.progressStudentCount = async () => ({ total_rows: 1 });
+    repository.progressStudents = async () => [{ student_id: 1, usn: '1MV24MC011', student_name: 'CHAITHRA E' }];
+    repository.progressSemesters = async () => [{ semester: '1' }, { semester: '2' }];
+    outcomes.load = async (batch, ids, mode) => ({ ...base, mode, results: base.results.filter(row => ids.includes(row.student_id)), subjects: base.subjects.filter(row => ids.includes(row.student_id)) });
+    const original = await service.getProgress({ batch_id: 1, analysis_scope: 'year:1', mode: 'original' });
+    const effective = await service.getProgress({ batch_id: 1, analysis_scope: 'year:1', mode: 'effective' });
+    assert.equal(original.summary.uncleared, 1);
+    assert.equal(effective.summary.withoutBacklog, 1);
+    assert.equal(effective.summary.uncleared, 0);
+  } finally {
+    repository.batch = saved.batch; repository.progressStudentCount = saved.count; repository.progressStudents = saved.students;
+    repository.progressSemesters = saved.terms; outcomes.load = saved.load;
   }
 });
 

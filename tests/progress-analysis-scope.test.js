@@ -130,8 +130,8 @@ test('First Year missing second semester cannot certify clearance; verified fail
   await withRepository(f, async () => {
     const result = await service.getProgress({ batch_id: 1, analysis_scope: 'year:1', mode: 'original' });
     assert.equal(result.summary.withBacklog + result.summary.withoutBacklog, 0);
-    assert.equal(result.summary.unknown, 5);
-    assert.equal(result.summary.uncleared, 3);
+    assert.equal(result.summary.unknown, 2);
+    assert.equal(result.summary.uncleared, 6);
     assert.deepEqual(result.trends.map(row => row.semester), [1]);
   });
 });
@@ -178,7 +178,7 @@ test('Second Year is offered when recorded Sem 3/4 participation exists and aggr
     assert.equal(result.label, 'Second Year');
     assert.deepEqual(result.scopeSemesters, ['3', '4']);
     assert.equal(result.summary.total, 8);
-    assert.equal(result.summary.withBacklog, 2);
+    assert.equal(result.summary.withBacklog, 0);
     assert.deepEqual(result.trends.map(row => row.semester), [3, 4]);
     assert.ok(result.courses.every(row => ['3', '4'].includes(row.semester)));
   });

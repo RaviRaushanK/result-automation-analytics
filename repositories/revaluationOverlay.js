@@ -1,4 +1,5 @@
 'use strict';
+const academicPolicy = require('../services/academicPolicy');
 
 // Same SubjectResult only: history/retake selection is deliberately not part
 // of this join. The event number is unique per subject_result_id.
@@ -21,10 +22,15 @@ function effectiveEventJoin(components = false, eventOriginal = false) {
 
 function expressions(mode) {
   const effective = mode === 'effective';
+  const gradePointCase = Object.entries(academicPolicy.POINTS)
+    .map(([grade, point]) => `WHEN '${grade.replace(/'/g, "''")}' THEN ${point}`).join(' ');
   return {
     marks: effective ? 'COALESCE(eff.revised_marks, sr.marks)' : 'sr.marks',
     grade: effective ? 'COALESCE(eff.revised_grade, sr.grade)' : 'sr.grade',
-    status: effective ? 'COALESCE(eff.revised_status, sr.result_status)' : 'sr.result_status'
+    status: effective ? 'COALESCE(eff.revised_status, sr.result_status)' : 'sr.result_status',
+    gradePoint: effective
+      ? `COALESCE(CASE eff.revised_grade ${gradePointCase} END, sr.grade_point)`
+      : 'sr.grade_point'
   };
 }
 

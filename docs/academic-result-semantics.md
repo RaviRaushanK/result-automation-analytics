@@ -270,9 +270,11 @@ Failed-course credits remain in the denominator. Never average SGPAs or use
 passed-only attempt GPA. Missing/legacy/incompatible inputs produce NULL. Only
 the new imported header receives the calculated cumulative snapshot; subsequent
 retakes never update old headers. Progress checks calculated snapshots against
-original evidence at the recorded exam cutoff. The trailing Progress cumulative
-value is derived from the entire verified original course history through the
-highest observed academic semester, not the newest header of a partial retake.
+original evidence at the recorded exam cutoff. Original Progress uses only
+verified Attempt 1 REGULAR course history through the highest observed academic
+semester; backlog attempts are excluded from its marks, GPA and completion
+flags. Effective Progress uses accepted effective course history, including
+approved revaluations and cleared backlogs.
 
 `sgpa_source`, `cgpa_source`, and `cgpa_is_cumulative` distinguish calculated,
 legacy, unknown, and future document provenance. Official source GPA extraction

@@ -275,7 +275,7 @@ test('Progress cumulative GPA includes later semesters even when the newest Resu
     const report=await service.getReport('student-progress',{batch_id:'1',mode:'effective'});
     assert.equal(report.rows[0].latest_cgpa,8.08);
     assert.equal(report.rows[0].latest_cgpa_source.through_semester,2);
-    assert.equal(report.rows[0].semesters['1'].cgpa,null,'No stored cumulative provenance is fabricated');
+    assert.equal(report.rows[0].semesters['1'].cgpa,8.36,'Effective CGPA is computed from accepted course history');
     data.subjects[0].grading_scheme_version=null;
     assert.equal((await service.getReport('student-progress',{batch_id:'1'})).rows[0].latest_cgpa,null);
   }finally{[repository.batch,repository.progressSemesters,repository.progressStudentCount,repository.progressStudents,outcomes.load]=saved;}

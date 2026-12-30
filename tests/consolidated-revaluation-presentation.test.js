@@ -48,7 +48,7 @@ test('consolidated original/effective marks stay numeric while all output paths 
     assert.match(originalHtml, />15<\/td>.*>30<\/td>.*>45<\/td>/s);
     assert.doesNotMatch(effectiveHtml, /Original EX:|Original IA:|Original T:|Effective T:/);
     assert.match(effectiveHtml, />-<\/td>.*>-<\/td>.*>50<\/td>/s);
-    assert.match(effectiveHtml, /GPA: saved values, unchanged by revaluation/);
+  assert.match(effectiveHtml, /GPA: revaluations and cleared backlogs reflected in SGPA\/CGPA/);
     assert.match(effectiveHtml, /Dash = unavailable/);
     assert.match(effectiveHtml, /5\.44/);
     let csv = '';

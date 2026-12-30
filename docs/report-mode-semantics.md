@@ -5,8 +5,10 @@ academic rows, passing rules, stored GPA or schema are changed.
 
 ## Definitions
 
-- **Original Result:** the selected Result/SubjectResult attempt's stored
-  internal/external marks, total, grade and result, before revaluation.
+- **Original Result:** in All Students Progress, the stored Attempt 1 REGULAR
+  snapshot only: marks, SGPA, CGPA and completion exclude revaluation and all
+  backlog attempts. Other attempt-oriented reports retain their selected-row
+  scope.
 - **Effective Result:** that same attempt plus its highest-numbered approved,
   effective revaluation. Pending, rejected and non-effective events cannot overlay.
 - **Backlog Attempt:** a separate Result, including a separate session offering
@@ -30,7 +32,7 @@ exam-type or attempt filters, but does not overwrite regular rows.
 | Class Result | Attempt | Same-attempt effective subject aggregation | Shared approved-event join/expressions | Selected attempts only | Stored original GPA; existing effective-mode omission retained |
 | Toppers Report | Attempt ranking | Original-only, stored passing header and no original failures | Policy retained; stored CGPA ranking/ties unchanged | Selected attempts only | Stored original SGPA/CGPA |
 | Result Analysis | Attempt participation | Mode-aware subjects, regular/backlog groups | Shared overlay expressions; no completion substitution | Separate selected participation groups | No GPA |
-| All Students Progress | Completion | Effective attempt statuses followed by course history | Same shared overlay; existing completion rules preserved | Required for clearance | Existing verified original-history cumulative calculation, read-only |
+| All Students Progress | Attempt 1 snapshot / completion | Attempt 1 REGULAR marks, GPA and flags only | Effective mode uses approved revaluation and cleared backlog history | Original excludes backlog; Effective uses it for clearance | Original Attempt 1 history; Effective accepted course history |
 | Revaluation Report | Event ledger | Original/revised totals and event state | Same exact target; component comparison is explicit; inactive events remain auditable | Only if the event targets a backlog attempt | No GPA |
 | Analytics Overview | Attempt aggregates | Mode-aware subjects; stored headers separate | Shared overlay expressions | Explicit latest/all/session/type scope | Existing averages of stored GPA |
 | Analytics Student | Attempt | Mode-aware subject aggregates; stored parent status | Shared overlay expressions; parent status remains stored | Selected attempts only | Stored SGPA/CGPA |
@@ -107,7 +109,8 @@ and final live rechecks are recorded by the verification performed for this audi
 After simplifying report notes: 500 tests, 498 passed, 0 failed, 2 skipped,
 exit 0. Syntax checks: 23 passed. All 74 EJS templates compiled. The same two
 opt-in checks remained skipped. Notes use Marks, Ranking, Counts and Completion
-labels; Original Progress notes describe original history.
+labels; Original Progress notes describe the Attempt 1 REGULAR snapshot and
+Effective Progress notes describe approved revaluation/backlog history.
 
 ## Reproduce the read-only report checks
 

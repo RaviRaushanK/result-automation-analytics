@@ -21,6 +21,7 @@
  */
 
 const analyticsRepository = require('../repositories/analyticsRepository');
+const academicOutcomes = require('./academicOutcomeService');
 const examPeriod = require('../public/js/exam-period');
 
 const MODES = ['original', 'effective'];
@@ -158,6 +159,29 @@ function normalizeRow(row, fields) {
   return out;
 }
 
+async function effectiveResultRows(filters, rows) {
+  if (filters.mode !== 'effective' || filters.batch_id === undefined || !rows.length) return rows;
+  const studentIds = [...new Set(rows.map(row => row.studentId).filter(Boolean))];
+  const data = await academicOutcomes.load(filters.batch_id, studentIds, 'effective');
+  const outcomes = new Map(rows.map(row => [String(row.resultId), academicOutcomes.resultOutcome(data, row.resultId)]));
+  return rows.map(row => {
+    const outcome = outcomes.get(String(row.resultId));
+    return outcome ? { ...row, ...outcome, parentStatus: outcome.result_status } : row;
+  });
+}
+
+function aggregateEffectiveParent(rows) {
+  const validSgpa = rows.map(row => Number(row.sgpa)).filter(Number.isFinite);
+  const validCgpa = rows.map(row => Number(row.cgpa)).filter(Number.isFinite);
+  return {
+    resultTotal: rows.length,
+    resultPassCount: rows.filter(row => row.result_status === 'pass').length,
+    resultFailCount: rows.filter(row => row.result_status === 'fail').length,
+    avgSgpa: validSgpa.length ? validSgpa.reduce((sum, value) => sum + value, 0) / validSgpa.length : null,
+    avgCgpa: validCgpa.length ? validCgpa.reduce((sum, value) => sum + value, 0) / validCgpa.length : null
+  };
+}
+
 /**
  * Tolerant remarks parser. remarks is a TEXT column that may be NULL, valid
  * JSON, legacy plain text, or malformed. Never throws; never assumes schema.
@@ -200,7 +224,11 @@ async function getOverview(filters) {
   if (subject.attempted !== undefined) {
     subject.passPercentage = calculatePercentage(subject.passed, subject.attempted);
   }
-  const parent = normalizeRow(summary.parent, NUMERIC_FIELDS) || {};
+  let parent = normalizeRow(summary.parent, NUMERIC_FIELDS) || {};
+  if (normalized.mode === 'effective' && normalized.batch_id !== undefined) {
+    const rows = await analyticsRepository.getStudentAnalytics(normalized, {});
+    parent = aggregateEffectiveParent(await effectiveResultRows(normalized, rows));
+  }
 
   const gradeDistribution = (grades || []).map((g) => ({
     grade: g.grade === null || g.grade === undefined ? 'Unknown' : g.grade,
@@ -322,7 +350,7 @@ async function getSemesterAnalytics(filters) {
   const normalized = normalizeFilters(filters);
   const rows = await analyticsRepository.getSemesterAnalytics(normalized);
 
-  const data = (rows || []).map((row) => {
+  let data = (rows || []).map((row) => {
     const r = normalizeRow(row, NUMERIC_FIELDS);
     r.examPeriod = examPeriod.format({ exam_start_month: r.examStartMonth, exam_start_year: r.examStartYear,
       exam_end_month: r.examEndMonth, exam_end_year: r.examEndYear, exam_session: r.examSession, exam_year: r.examYear });
@@ -331,11 +359,27 @@ async function getSemesterAnalytics(filters) {
     return r;
   });
 
+  if (normalized.mode === 'effective' && normalized.batch_id !== undefined) {
+    const resultRows = await effectiveResultRows(normalized, await analyticsRepository.getStudentAnalytics(normalized, {}));
+    const grouped = new Map();
+    for (const row of resultRows) {
+      const key = String(row.examSessionId);
+      if (!grouped.has(key)) grouped.set(key, []);
+      grouped.get(key).push(row);
+    }
+    data = data.map(row => {
+      const aggregate = aggregateEffectiveParent(grouped.get(String(row.examSessionId)) || []);
+      return { ...row, resultCount: aggregate.resultTotal, resultPassCount: aggregate.resultPassCount,
+        resultFailCount: aggregate.resultFailCount, avgSgpa: aggregate.avgSgpa, avgCgpa: aggregate.avgCgpa,
+        resultPassPercentage: calculatePercentage(aggregate.resultPassCount, aggregate.resultTotal) };
+    });
+  }
   return {
     filters: normalized,
     mode: normalized.mode,
-    // Explicit reminder for consumers: these GPA fields are STORED values.
-    storedGpaNotice: 'avgSgpa/avgCgpa are stored parent Result values, not post-revaluation values.',
+    storedGpaNotice: normalized.mode === 'effective'
+      ? 'avgSgpa/avgCgpa are dynamically computed from effective subject outcomes.'
+      : 'avgSgpa/avgCgpa are stored parent Result values, not post-revaluation values.',
     data
   };
 }
@@ -350,11 +394,11 @@ async function getStudentAnalytics(filters, options) {
   const page = normalizeOptions(options);
   const rows = await analyticsRepository.getStudentAnalytics(normalized, page);
 
-  const data = (rows || []).map((row) => {
+  const data = await effectiveResultRows(normalized, (rows || []).map((row) => {
     const r = normalizeRow(row, NUMERIC_FIELDS);
     r.subjectPassPercentage = calculatePercentage(r.passed, r.subjectsAttempted);
     return r;
-  });
+  }));
 
   return {
     filters: normalized,

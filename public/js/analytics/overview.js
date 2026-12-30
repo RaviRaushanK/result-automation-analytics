@@ -114,6 +114,10 @@
     modeBadge.classList.remove('is-original', 'is-effective');
     modeBadge.classList.add('is-' + mode);
     modeLabel.textContent = mode === 'effective' ? 'Effective Result' : 'Original Result';
+    var gpaNote = typeof document !== 'undefined' ? document.getElementById('analytics-gpa-note') : null;
+    if (gpaNote) gpaNote.textContent = mode === 'effective'
+      ? 'Effective Result: marks, status, SGPA and CGPA reflect approved revaluations and cleared backlog attempts where applicable.'
+      : 'Overall results and GPA are saved values, unchanged by revaluation.';
   }
 
   // ---------- Charts (Chart.js 4.4.1, loaded by the Overview view) ----------

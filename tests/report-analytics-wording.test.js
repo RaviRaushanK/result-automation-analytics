@@ -12,7 +12,7 @@ test('report summaries preserve identity metadata and move full explanations int
   for (const type of ['student','class','subject','revaluation','toppers','consolidated','result-analysis','student-progress']) {
     const report = { type, filters: { mode: 'effective' }, context: [] };
     const copy = wording.details(report).join(' ');
-    if (['student','class','toppers','consolidated'].includes(type)) assert.match(copy, /not recalculated.*verified cumulative/s);
+    if (['student','class','toppers','consolidated'].includes(type)) assert.match(copy, /approved revaluations.*dynamically recalculated|stored original result values.*not recalculated/s);
     if (type === 'consolidated') assert.match(copy, /No component is inferred/);
     if (type === 'revaluation') assert.match(copy, /Pending, rejected and approved non-effective events do not change/);
     if (type === 'subject') assert.match(copy, /Explicit revised IA\/EX override original components/);

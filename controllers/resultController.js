@@ -1218,8 +1218,13 @@ const resultController = {
         grading_scheme_version: s.grading_scheme_version, grade_point: s.grade_point,
         credits_snapshot: s.credits, course_id_snapshot: s.course_id
       })), { transaction: t });
-      const cumulative = await academicOutcomes.calculateCumulative(ctx.session.batch_id, student.student_id, ctx.session.semester, academicPolicy.period(ctx.session), t);
-      if (cumulative !== null) await result.update({ cgpa: cumulative, cgpa_source: 'CALCULATED', cgpa_is_cumulative: true }, { transaction: t });
+      // Stored cumulative provenance belongs only to the newly imported
+      // Attempt 1 snapshot. Backlog/revaluation effects are resolved by the
+      // effective history layer and must never rewrite an existing REGULAR row.
+      if (attempt.exam_type === 'REGULAR') {
+        const cumulative = await academicOutcomes.calculateCumulative(ctx.session.batch_id, student.student_id, ctx.session.semester, academicPolicy.period(ctx.session), t);
+        if (cumulative !== null) await result.update({ cgpa: cumulative, cgpa_source: 'CALCULATED', cgpa_is_cumulative: true }, { transaction: t });
+      }
 
       // 5) Close out the import log
       await ctx.log.update({

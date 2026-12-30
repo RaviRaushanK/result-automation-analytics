@@ -11,6 +11,12 @@ function semesterOutcome(data, studentId, semester, cutoff = Infinity) {
     && (policy.period(r) === null || policy.period(r) <= cutoff)).sort(policy.order);
   const subjects = data.subjects.filter(s => String(s.student_id) === String(studentId) && String(s.semester) === String(semester)
     && (policy.period(s) === null || policy.period(s) <= cutoff));
+  // Effective loads carry the revaluation-resolved values separately so the
+  // original SubjectResult snapshot remains available and immutable.
+  const effective = data.mode === 'effective';
+  const gradeOf = subject => effective ? (subject.outcome_grade ?? subject.grade) : subject.grade;
+  const pointOf = subject => effective ? (subject.outcome_grade_point ?? subject.grade_point) : subject.grade_point;
+  const statusOf = subject => subject && (effective ? (subject.outcome_status ?? subject.result_status) : (subject.result_status ?? subject.outcome_status));
   const badChronology = results.some(r => policy.period(r) === null);
   const regular = results.filter(r => policy.isRegularAttempt(r.exam_type));
   const first = regular[0] || null;
@@ -24,14 +30,14 @@ function semesterOutcome(data, studentId, semester, cutoff = Infinity) {
   const firstRows = first ? subjects.filter(s => String(s.result_id) === String(first.result_id)) : [];
   const firstByCourse = new Map(firstRows.map(s => [String(s.course_id_snapshot ?? s.course_id), s]));
   const completeFirst = firstKnown && firstByCourse.size === firstRows.length && firstRows.every(s => present(s.course_id_snapshot ?? s.course_id))
-    && required.every(c => ['pass','fail'].includes(firstByCourse.get(String(c.course_id))?.outcome_status));
-  const firstAttempt = completeFirst ? (required.every(c => firstByCourse.get(String(c.course_id)).outcome_status === 'pass') ? 'P' : 'F') : '-';
+    && required.every(c => ['pass','fail'].includes(statusOf(firstByCourse.get(String(c.course_id)))));
+  const firstAttempt = completeFirst ? (required.every(c => statusOf(firstByCourse.get(String(c.course_id))) === 'pass') ? 'P' : 'F') : '-';
   const courses = required.map(course => {
     const attempts = subjects.filter(s => String(s.course_id_snapshot ?? s.course_id) === String(course.course_id)).sort(policy.order);
     const ties = attempts.some((a, i) => i && policy.period(a) === policy.period(attempts[i-1])
       && (String(a.exam_session_id) !== String(attempts[i-1].exam_session_id) || Number(a.attempt_no) === Number(attempts[i-1].attempt_no)));
-    const passing = attempts.find(a => a.outcome_status === 'pass');
-    const unknown = !rosterKnown || badChronology || ambiguousRegular || ties || !attempts.length || attempts.some(a => !['pass','fail'].includes(a.outcome_status));
+    const passing = attempts.find(a => statusOf(a) === 'pass');
+    const unknown = !rosterKnown || badChronology || ambiguousRegular || ties || !attempts.length || attempts.some(a => !['pass','fail'].includes(statusOf(a)));
     const accepted = passing || attempts.at(-1) || null;
     const cleared = unknown ? null : Boolean(passing);
     return { courseId: course.course_id, subjectCode: course.subject_code, definition: course, attempts,
@@ -44,8 +50,8 @@ function semesterOutcome(data, studentId, semester, cutoff = Infinity) {
   const retakes = subjects.filter(s => policy.isRetakeAttempt(s.exam_type) && first && policy.order(s, first) > 0);
   let supplementaryPass = '-';
   if (firstAttempt === 'F' && retakes.length && cleared !== null) {
-    const correctedFailure = courses.some(c => firstByCourse.get(String(c.courseId))?.outcome_status === 'fail'
-      && c.attempts.some(a => a.outcome_status === 'pass' && policy.isRetakeAttempt(a.exam_type) && policy.order(a, first) > 0));
+    const correctedFailure = courses.some(c => statusOf(firstByCourse.get(String(c.courseId))) === 'fail'
+      && c.attempts.some(a => statusOf(a) === 'pass' && policy.isRetakeAttempt(a.exam_type) && policy.order(a, first) > 0));
     supplementaryPass = cleared && correctedFailure ? 'P' : !cleared ? 'F' : '-';
   }
   return { semester, courses, rosterKnown, firstRegularResult: firstKnown ? first : null, firstAttempt, supplementaryPass, cleared,
@@ -74,15 +80,40 @@ function cumulative(data, studentId, throughSemester, cutoff = Infinity) {
     for (const course of outcome.courses) {
       const accepted = course.acceptedAttempt;
       if (course.cleared === null || !accepted || accepted.grading_scheme_version !== policy.SCHEME
-        || !present(accepted.grade_point) || !present(accepted.credits_snapshot)
-        || Number(accepted.grade_point) !== policy.POINTS[accepted.grade]
+        || !present(accepted.credits_snapshot)
         || Number(accepted.credits_snapshot) !== Number(course.definition.credits)
         || Number(accepted.credits_snapshot) < 0) return null;
-      points += Number(accepted.grade_point) * Number(accepted.credits_snapshot);
+      const grade = data.mode === 'effective' ? (accepted.outcome_grade ?? accepted.grade) : accepted.grade;
+      const gradePoint = data.mode === 'effective' ? (accepted.outcome_grade_point ?? accepted.grade_point) : accepted.grade_point;
+      if (!present(gradePoint) || Number(gradePoint) !== policy.POINTS[grade]) return null;
+      points += Number(gradePoint) * Number(accepted.credits_snapshot);
       credits += Number(accepted.credits_snapshot);
     }
   }
   return credits ? Number((points / credits).toFixed(2)) : null;
+}
+function resultOutcome(data, resultId) {
+  const result = data.results.find(row => String(row.result_id) === String(resultId));
+  if (!result) return null;
+  const required = data.courses.filter(course => String(course.semester) === String(result.semester)
+    && course.status === 'active' && truth(course.is_required));
+  const subjects = data.subjects.filter(subject => String(subject.result_id) === String(resultId));
+  const byCourse = new Map(subjects.map(subject => [String(subject.course_id_snapshot ?? subject.course_id), subject]));
+  const complete = required.length > 0 && required.every(course => byCourse.has(String(course.course_id)))
+    && required.every(course => ['pass', 'fail'].includes(byCourse.get(String(course.course_id)).outcome_status));
+  const effectiveStatus = complete
+    ? (required.every(course => byCourse.get(String(course.course_id)).outcome_status === 'pass') ? 'pass' : 'fail')
+    : null;
+  let sgpa = null;
+  if (result.exam_type === 'REGULAR' && complete) {
+    const rows = required.map(course => byCourse.get(String(course.course_id)));
+    if (rows.every(subject => present(subject.outcome_grade_point) && present(subject.credits_snapshot)
+      && Number(subject.credits_snapshot) === Number(required.find(course => String(course.course_id) === String(subject.course_id_snapshot ?? subject.course_id)).credits))) {
+      const credits = rows.reduce((sum, subject) => sum + Number(subject.credits_snapshot), 0);
+      if (credits > 0) sgpa = Number((rows.reduce((sum, subject) => sum + Number(subject.outcome_grade_point) * Number(subject.credits_snapshot), 0) / credits).toFixed(2));
+    }
+  }
+  return { sgpa, cgpa: cumulative(data, result.student_id, result.semester), result_status: effectiveStatus };
 }
 async function calculateCumulative(batchId, studentId, semester, period, transaction) {
   const data = await repository.load(batchId, [studentId], 'original', transaction);
@@ -104,7 +135,7 @@ function previewCumulative(data, studentId, session, attempt, subjects) {
     subject_id: subject.subject_id, course_id_snapshot: subject.course_id, credits_snapshot: subject.credits,
     grade: subject.grade, grade_point: subject.grade_point, grading_scheme_version: subject.grading_scheme_version,
     outcome_status: subject.result_status }));
-  return cumulative({ courses: data.courses, results: [...data.results, pending], subjects: [...data.subjects, ...pendingSubjects] },
+  return cumulative({ mode: data.mode, courses: data.courses, results: [...data.results, pending], subjects: [...data.subjects, ...pendingSubjects] },
     studentId, session.semester, cutoff);
 }
 async function retakeWarnings(session, usn, subjects, transaction, attemptNo) {
@@ -115,4 +146,4 @@ async function retakeWarnings(session, usn, subjects, transaction, attemptNo) {
       || policy.period(row) === current && String(row.exam_session_id) === String(session.exam_session_id) && Number(row.attempt_no) < Number(attemptNo))));
   return missing.length ? [`Prior course history could not be verified for ${missing.map(s => s.subject_code).join(', ')}. Review the earlier results before confirming this retake; clearance will remain unknown where history is incomplete.`] : [];
 }
-module.exports = { semesterOutcome, academicYearOutcome, cumulative, calculateCumulative, previewCumulative, retakeWarnings, load: repository.load };
+module.exports = { semesterOutcome, academicYearOutcome, cumulative, resultOutcome, calculateCumulative, previewCumulative, retakeWarnings, load: repository.load };

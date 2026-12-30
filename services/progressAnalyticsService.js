@@ -45,6 +45,13 @@ function status(value) {
   if (value.cleared === false && value.withBacklog === 'N') return 'uncleared';
   return 'unknown';
 }
+function attempt1Original(data) {
+  const results = data.results.filter(result => result.exam_type === 'REGULAR' && Number(result.attempt_no) === 1);
+  const ids = new Set(results.map(result => String(result.result_id)));
+  return { ...data, mode: 'original', results, subjects: data.subjects
+    .filter(subject => ids.has(String(subject.result_id)))
+    .map(subject => ({ ...subject, outcome_status: subject.result_status ?? subject.outcome_status, outcome_marks: subject.marks ?? subject.outcome_marks, outcome_grade: subject.grade ?? subject.outcome_grade })) };
+}
 function finish(counts) {
   counts.clearanceRate = counts.backlogStudents ? Number((counts.backlogCleared / counts.backlogStudents * 100).toFixed(2)) : null;
   return counts;
@@ -78,7 +85,7 @@ function aggregate(data, students, filters) {
     }
   }
   for (const student of students) {
-    const history = { courses: data.courses, results: resultsByStudent.get(String(student.student_id)) || [], subjects: subjectsByStudent.get(String(student.student_id)) || [] };
+    const history = { mode: data.mode, courses: data.courses, results: resultsByStudent.get(String(student.student_id)) || [], subjects: subjectsByStudent.get(String(student.student_id)) || [] };
     const cache = new Map([...new Set([...semesters.map(String), ...selectedTerms])].map(term => [term, outcomes.semesterOutcome(history, student.student_id, term)]));
     const value = outcomes.academicYearOutcome(history, student.student_id, selectedTerms);
     const terms = selectedTerms.map(term => cache.get(term));
@@ -142,7 +149,8 @@ async function getProgress(query) {
   // Fixed-size population chunks load three history queries each, never one query per student.
   for (let offset = 0; offset < total; offset += 500) {
     const students = await repository.progressStudents(filters, 500, offset);
-    const data = await outcomes.load(filters.batch_id, students.map(s => s.student_id), filters.mode);
+    const loaded = await outcomes.load(filters.batch_id, students.map(s => s.student_id), filters.mode);
+    const data = filters.mode === 'original' ? attempt1Original(loaded) : loaded;
     const part = aggregate(data, students, filters);
     combined.label = part.label;
     for (const key of Object.keys(combined.summary)) if (key !== 'clearanceRate') combined.summary[key] += part.summary[key];

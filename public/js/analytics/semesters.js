@@ -8,6 +8,15 @@
     gpaCharts: ['semesters-gpa-chart'],
     render: function (result, ui) {
       var rows = result.data || [];
+      var effective = result.filters && result.filters.mode === 'effective';
+      var note = typeof document !== 'undefined' ? document.getElementById('semesters-gpa-note') : null;
+      var sgpaHeading = typeof document !== 'undefined' ? document.getElementById('semesters-sgpa-heading') : null;
+      var cgpaHeading = typeof document !== 'undefined' ? document.getElementById('semesters-cgpa-heading') : null;
+      if (note) note.textContent = effective
+        ? 'Effective Result: average SGPA and CGPA are dynamically computed from effective subject outcomes.'
+        : 'GPA: saved values, unchanged by revaluation.';
+      if (sgpaHeading) sgpaHeading.textContent = effective ? 'Average effective SGPA' : 'Average stored SGPA';
+      if (cgpaHeading) cgpaHeading.textContent = effective ? 'Average effective CGPA' : 'Average stored CGPA';
       // Each category is an independent exam-session group, not one student's progression.
       function label(r) {
         return [[(r.batchName != null ? r.batchName : r.batchId), r.semester == null ? '' : 'Sem ' + r.semester].filter(Boolean).join(' | '),
@@ -44,12 +53,12 @@
       // Missing SGPA remains missing; stored backlog CGPA is not removed or recalculated.
       ui.chart('semesters-gpa-chart', rows.map(label), [
         {
-          type: 'bar', label: 'Average stored SGPA', data: rows.map(function (r) { return chartGpa(r.avgSgpa); }),
+          type: 'bar', label: effective ? 'Average effective SGPA' : 'Average stored SGPA', data: rows.map(function (r) { return chartGpa(r.avgSgpa); }),
           borderColor: '#2563eb', backgroundColor: 'rgba(37, 99, 235, 0.72)',
           borderWidth: 1, maxBarThickness: 40
         },
         {
-          type: 'bar', label: 'Average stored CGPA', data: rows.map(function (r) { return chartGpa(r.avgCgpa); }),
+          type: 'bar', label: effective ? 'Average effective CGPA' : 'Average stored CGPA', data: rows.map(function (r) { return chartGpa(r.avgCgpa); }),
           borderColor: '#7c3aed', backgroundColor: 'rgba(124, 58, 237, 0.72)',
           borderWidth: 1, maxBarThickness: 40
         }
