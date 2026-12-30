@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const service = require('../services/progressAnalyticsService');
 const repository = require('../repositories/reportsRepository');
 const outcomes = require('../services/academicOutcomeService');
+const analytics = require('../services/analyticsService');
 const db = require('../database/models');
 after(() => db.sequelize.close());
 
@@ -133,6 +134,17 @@ test('effective mode is preserved in per-student history for revaluation clearan
   } finally {
     repository.batch = saved.batch; repository.progressStudentCount = saved.count; repository.progressStudents = saved.students;
     repository.progressSemesters = saved.terms; outcomes.load = saved.load;
+  }
+});
+
+test('Analytics Overview accepts Regular and Backlog exam-type filters in both modes', async () => {
+  for (const mode of ['original', 'effective']) {
+    for (const exam_type of ['REGULAR', 'BACKLOG']) {
+      const result = await analytics.getOverview({ batch_id: '1', mode, exam_type });
+      assert.equal(result.mode, mode);
+      assert.ok(result.subject);
+      assert.ok(result.parent);
+    }
   }
 });
 

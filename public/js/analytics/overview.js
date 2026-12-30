@@ -115,6 +115,10 @@
     modeBadge.classList.add('is-' + mode);
     modeLabel.textContent = mode === 'effective' ? 'Effective Result' : 'Original Result';
     var gpaNote = typeof document !== 'undefined' ? document.getElementById('analytics-gpa-note') : null;
+    var sgpaLabel = typeof document !== 'undefined' ? document.getElementById('analytics-avg-sgpa-label') : null;
+    var cgpaLabel = typeof document !== 'undefined' ? document.getElementById('analytics-avg-cgpa-label') : null;
+    if (sgpaLabel) sgpaLabel.textContent = mode === 'effective' ? 'Average effective SGPA' : 'Average stored SGPA';
+    if (cgpaLabel) cgpaLabel.textContent = mode === 'effective' ? 'Average effective CGPA' : 'Average stored CGPA';
     if (gpaNote) gpaNote.textContent = mode === 'effective'
       ? 'Effective Result: marks, status, SGPA and CGPA reflect approved revaluations and cleared backlog attempts where applicable.'
       : 'Overall results and GPA are saved values, unchanged by revaluation.';

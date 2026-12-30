@@ -10,11 +10,13 @@
       var rows = result.data || [];
       var effective = result.filters && result.filters.mode === 'effective';
       var note = typeof document !== 'undefined' ? document.getElementById('semesters-gpa-note') : null;
+      var heading = typeof document !== 'undefined' ? document.getElementById('semesters-gpa-heading') : null;
       var sgpaHeading = typeof document !== 'undefined' ? document.getElementById('semesters-sgpa-heading') : null;
       var cgpaHeading = typeof document !== 'undefined' ? document.getElementById('semesters-cgpa-heading') : null;
       if (note) note.textContent = effective
-        ? 'Effective Result: average SGPA and CGPA are dynamically computed from effective subject outcomes.'
-        : 'GPA: saved values, unchanged by revaluation.';
+        ? 'Effective Regular attempts show dynamically recalculated GPA; partial backlog attempts have no standalone SGPA.'
+        : 'Original Regular attempts show stored GPA; partial backlog attempts have no standalone SGPA.';
+      if (heading) heading.textContent = effective ? 'Effective GPA by Exam Session' : 'Stored GPA by Exam Session';
       if (sgpaHeading) sgpaHeading.textContent = effective ? 'Average effective SGPA' : 'Average stored SGPA';
       if (cgpaHeading) cgpaHeading.textContent = effective ? 'Average effective CGPA' : 'Average stored CGPA';
       // Each category is an independent exam-session group, not one student's progression.

@@ -391,6 +391,9 @@ async function getSummary(filters) {
   }
   if (f.exam_type !== undefined) {
     whereParent += ' AND r.exam_type = :pExamType';
+    // buildAttemptFragment() uses the unprefixed key inside its latest-attempt
+    // subquery; retain the prefixed key for the parent WHERE clause as well.
+    parentParams.examType = f.exam_type;
     parentParams.pExamType = f.exam_type;
   }
 
