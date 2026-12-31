@@ -93,12 +93,17 @@ function csv(type) {
         await write(res, cells.join(',') + '\r\n');
       }
       if (type === 'result-analysis') {
+        const csvPercentage = value => {
+          if (value === null || value === undefined || value === '') return '';
+          const number = Number(value);
+          return Number.isFinite(number) ? `${number.toFixed(2)}%` : '';
+        };
         await write(res, '\r\n');
-        for (const [label, value] of report.metrics) await write(res, line([label === '%' ? 'PASS %' : label, value]));
+        for (const [label, value] of report.metrics) await write(res, line([label === '%' ? 'PASS %' : label, label === '%' ? csvPercentage(value) : value]));
         if (report.rows.length) {
           await write(res, '\r\n');
           await write(res, line(['Chart Data', 'Subject Code', 'Pass Percentage %']));
-          for (const row of report.rows) await write(res, line(['', row.subject_code, row.total_pass_percentage]));
+          for (const row of report.rows) await write(res, line(['', row.subject_code, csvPercentage(row.total_pass_percentage)]));
         }
       }
       res.end();
@@ -120,6 +125,12 @@ function print(type) {
       res.render('reports/print', { layout: false, report, context: service.contextLines(report), display: service.display, reportWording });
     } catch (err) { error(res, err); }
   };
+}
+
+function excelPercentage(value) {
+  if (value === null || value === undefined || value === '') return '';
+  const number = Number(value);
+  return Number.isFinite(number) ? `${number.toFixed(2)}%` : '';
 }
 
 function xlsx(type) {
@@ -165,6 +176,23 @@ function xlsx(type) {
               cell.font = { bold: true };
             }
           });
+        }
+      } else if (type === 'result-analysis') {
+        writeCells([...(numbered ? ['Sl. No.'] : []), ...columns.map(c => c.label)]);
+        let index = 0;
+        for (const row of report.rows) {
+          writeCells([...(numbered ? [++index] : []), ...columns.map(c => c.key.endsWith('_pass_percentage')
+            ? excelPercentage(row[c.key])
+            : row[c.key])]);
+        }
+        writeCells([]);
+        for (const [label, value] of report.metrics) {
+          writeCells([label === '%' ? 'PASS %' : label, label === '%' ? excelPercentage(value) : value]);
+        }
+        if (report.rows.length) {
+          writeCells([]);
+          writeCells(['Chart Data', 'Subject Code', 'Pass Percentage %']);
+          for (const row of report.rows) writeCells(['', row.subject_code, excelPercentage(row.total_pass_percentage)]);
         }
       } else {
         writeCells([...(numbered ? ['Sl. No.'] : []), ...columns.map(c => c.label)]);

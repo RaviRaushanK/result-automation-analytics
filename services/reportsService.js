@@ -481,7 +481,8 @@ async function pivotConsolidated(report, rows) {
 function display(key, value) {
   if (gpaFormat.isKey(key)) return gpaFormat.format(value, '-');
   if (value === null || value === undefined || value === '') return '-';
-  if (key.endsWith('_pass_percentage')) return String(Math.round(Number(value)));
+  if (key.endsWith('_pass_percentage')) return `${Math.round(Number(value))}%`;
+  if (key === '%') return `${value}%`;
   if (key === 'percentage') return Number(value).toFixed(2);
   if (key === 'is_effective' || key === 'revaluated') return Number(value) ? 'Yes' : 'No';
   if (key.endsWith('status')) return String(value).toUpperCase();
@@ -551,6 +552,11 @@ function csvReportCell(key, value) {
   if (gpaFormat.isKey(key)) {
     const formatted = gpaFormat.format(value, '-');
     return formatted === '-' ? '-' : `"=""${formatted}"""`;
+  }
+  if (key.endsWith('_pass_percentage')) {
+    if (value === null || value === undefined || value === '') return '';
+    const number = Number(value);
+    return Number.isFinite(number) ? csvCell(`${number.toFixed(2)}%`) : '';
   }
   if ((key === 'percentage' || key.endsWith('_pass_percentage')) && /^\d+(\.\d+)?$/.test(String(value))) {
     const number = Number(value);

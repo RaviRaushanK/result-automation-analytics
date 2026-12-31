@@ -45,6 +45,11 @@ test('CSV escaping, spreadsheet safety, and nullable data', () => {
   assert.equal(service.display('percentage', '65'), '65.00');
   assert.equal(service.display('percentage', null), '-');
   assert.equal(service.display('percentage', 0), '0.00');
+  assert.equal(service.display('regular_pass_percentage', 78), '78%');
+  assert.equal(service.display('repeaters_pass_percentage', 78), '78%');
+  assert.equal(service.display('total_pass_percentage', 78), '78%');
+  assert.equal(service.display('%', '92.00'), '92.00%');
+  assert.equal(service.display('%', 0), '0%');
   assert.equal(service.display('grade', null), '-');
   assert.equal(service.display('internal_marks', null), '-');
   assert.equal(service.display('external_marks', null), '-');
@@ -590,7 +595,7 @@ test('read-only MySQL fixture integration', { skip: process.env.REPORTS_DB_TEST 
           if (type === 'result-analysis') {
             assert.match(csvText, /Subject Code,Name of the Subject,Regular APP,Regular PASS,Regular % PASS,Backlog APP/);
             assert.match(csvText, /Faculty A \/ Faculty B/);
-            assert.match(csvText, /\r\nTOTAL APP,5\r\nTOTAL FAIL,3\r\nTOTAL PASS,1\r\nPASS %,20\.00/);
+            assert.match(csvText, /\r\nTOTAL APP,5\r\nTOTAL FAIL,3\r\nTOTAL PASS,1\r\nPASS %,20\.00%/);
             assert.doesNotMatch(html, /report-pageSize/);
           }
           if (type === 'student-progress') {

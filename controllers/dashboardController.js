@@ -8,6 +8,7 @@ const {
     SubjectResult
 } = require('../database/models');
 const { POINTS, formatExamPeriod } = require('../services/academicPolicy');
+const toppersRanking = require('../services/toppersRanking');
 
 const DASHBOARD_PAGE_STYLES = ['/css/dashboard.css?v=20261025-3'];
 
@@ -202,32 +203,38 @@ const dashboardController = {
         }
     },
 
-    // GET /dashboard/top-scorers - top 10 scorers
+    // GET /dashboard/top-scorers - all students in dense ranks 1 through 10
     // Only PASSED results are eligible, mirroring the Toppers policy: a failed
     // result never belongs in a "top scorers" list even if its CGPA is high.
-    // Ordering falls back to result_id so the top 10 is deterministic when
-    // several students share the same CGPA/SGPA.
+    // Ties at the rank-10 boundary are included by the shared ranking policy.
     topScorers: async (req, res) => {
         try {
             const examSessionIds = await resolveSessionIds(buildSessionFilter(req.query));
             const resultWhere = { exam_session_id: { [Op.in]: examSessionIds } };
-            const topScorers = await Result.findAll({
+            const candidates = await Result.findAll({
                 where: { ...resultWhere, result_status: 'pass', cgpa: { [Op.ne]: null } },
                 attributes: ['result_id', 'exam_session_id', 'attempt_no', 'sgpa', 'cgpa', 'result_status'],
                 include: [{ model: Student, attributes: ['student_id', 'batch_id', 'usn', 'student_name'], required: true }],
                 order: [['cgpa', 'DESC'], ['sgpa', 'DESC'], ['result_id', 'ASC']],
-                limit: 10,
                 raw: true,
                 nest: true
             });
+            const rankedScorers = toppersRanking.rank(candidates.map(r => ({
+                ...r,
+                student_id: r.Student?.student_id,
+                batch_id: r.Student?.batch_id,
+                usn: r.Student?.usn,
+                student_name: r.Student?.student_name
+            })), { type: 'overall' });
+            const topScorers = rankedScorers.filter(row => row.rank <= 10);
             res.json({
                 success: true,
-                data: topScorers.map((r, i) => ({
-                    rank: i + 1,
-                    student_name: r.Student?.student_name || 'N/A',
-                    usn: r.Student?.usn || 'N/A',
-                    student_id: r.Student.student_id,
-                    batch_id: r.Student.batch_id,
+                data: topScorers.map(r => ({
+                    rank: r.rank,
+                    student_name: r.student_name || 'N/A',
+                    usn: r.usn || 'N/A',
+                    student_id: r.student_id,
+                    batch_id: r.batch_id,
                     exam_session_id: r.exam_session_id,
                     attempt_no: r.attempt_no,
                     sgpa: r.sgpa,

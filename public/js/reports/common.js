@@ -163,7 +163,7 @@
   function display(key, value) {
     if (value === null || value === undefined || value === '') return '-';
     if (GpaFormat.isKey(key)) return GpaFormat.format(value, '-');
-    if (key.endsWith('_pass_percentage')) return String(Math.round(Number(value)));
+    if (key.endsWith('_pass_percentage')) return `${Math.round(Number(value))}%`;
     if (key === 'percentage') return Number(value).toFixed(2);
     if (key === 'revaluated' || key === 'is_effective') return Number(value) ? 'Yes' : 'No';
     if (key.endsWith('status')) return String(value).toUpperCase();
@@ -206,7 +206,9 @@
 
   function summary(metrics) {
     return metrics.map(([label, value]) => {
-      const metric = node('div'); metric.append(node('span', label), node('strong', display(GpaFormat.isKey(label) ? label : label === 'Overall Result' ? 'result_status' : '', value))); return metric;
+      const metric = node('div');
+      const key = GpaFormat.isKey(label) ? label : label === 'Overall Result' ? 'result_status' : label.endsWith('%') ? '%' : '';
+      metric.append(node('span', label), node('strong', display(key, value))); return metric;
     });
   }
 

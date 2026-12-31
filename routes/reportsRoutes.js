@@ -16,7 +16,7 @@ router.get('/api/student-results', controller.options('student-results'));
 router.get('/api/student-semesters', controller.options('student-semesters'));
 router.get('/api/student-sessions', controller.options('student-sessions'));
 
-const xlsxTypes = ['consolidated'];
+const xlsxTypes = ['consolidated', 'result-analysis'];
 for (const type of ['student', 'class', 'subject', 'revaluation', 'toppers', 'consolidated', 'result-analysis', 'student-progress']) {
   router.get(`/${type}`, controller.page(type));
   router.get(`/api/${type}`, controller.api(type));

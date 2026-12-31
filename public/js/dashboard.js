@@ -148,9 +148,16 @@ document.addEventListener('DOMContentLoaded', function () {
         }).join('') : '<tr><td colspan="3" class="text-muted py-4">' + (subjects.length ? 'No failed subject attempts in this selection.' : 'No subject results in this selection.') + '</td></tr>';
     }
     function renderScorers(rows, selected) {
-        document.querySelector('#topScorersTable tbody').innerHTML = rows.length ? rows.map((s, i) => {
+        let lastGpa = null, denseRank = 0;
+        const rankedRows = rows.map(s => {
+            const numericGpa = number(s.cgpa);
+            const gpa = numericGpa == null ? null : Math.round((numericGpa + Number.EPSILON) * 100) / 100;
+            if (gpa != null && gpa !== lastGpa) { denseRank += 1; lastGpa = gpa; }
+            return { student: s, rank: gpa == null ? (s.rank ?? '') : denseRank };
+        });
+        document.querySelector('#topScorersTable tbody').innerHTML = rankedRows.length ? rankedRows.map(({ student: s, rank }) => {
             const name = canReview && s.student_id ? '<a class="dashboard-record-link" href="' + escapeHtml(url('/reports/student', { batch_id: s.batch_id || selected.batch_id, student_id: s.student_id, exam_session_id: s.exam_session_id, attempt_no: s.attempt_no, semester: selected.semester, mode: 'original' })) + '">' + escapeHtml(s.student_name) + '</a>' : escapeHtml(s.student_name);
-            return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(s.usn) + '</td><td>' + name + '</td><td>' + escapeHtml(GpaFormat.format(s.sgpa, '--')) + '</td><td>' + escapeHtml(GpaFormat.format(s.cgpa, '--')) + '</td><td><span class="badge-status badge-pass">Pass</span></td></tr>';
+            return '<tr><td>' + escapeHtml(rank) + '</td><td>' + escapeHtml(s.usn) + '</td><td>' + name + '</td><td>' + escapeHtml(GpaFormat.format(s.sgpa, '--')) + '</td><td>' + escapeHtml(GpaFormat.format(s.cgpa, '--')) + '</td><td><span class="badge-status badge-pass">Pass</span></td></tr>';
         }).join('') : '<tr><td colspan="6" class="text-muted text-center py-4">No passing attempts with stored CGPA in this selection.</td></tr>';
     }
     function render(data, rows, selected) {

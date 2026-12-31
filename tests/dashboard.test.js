@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const { Op } = require('sequelize');
 
-function fixture({ empty = false, zero = false, gradeRows } = {}) {
+function fixture({ empty = false, zero = false, gradeRows, topScorerRows } = {}) {
   const calls = [];
   const track = (model, method, response) => async query => { calls.push({ model, method, query }); return response; };
   const models = {
@@ -27,7 +27,7 @@ function fixture({ empty = false, zero = false, gradeRows } = {}) {
       findAll: async query => {
         calls.push({ model: 'Result', method: 'findAll', query });
         if (empty) return [];
-        return query.limit ? [{ exam_session_id: 10, attempt_no: 1, sgpa: '9.00', cgpa: '9.00', result_status: 'pass', Student: { student_id: 5, batch_id: 1, student_name: 'STUDENT', usn: 'TEST001' } }] : [
+        return query.where?.result_status === 'pass' ? (topScorerRows || [{ result_id: 10, exam_session_id: 10, attempt_no: 1, sgpa: '9.00', cgpa: '9.00', result_status: 'pass', Student: { student_id: 5, batch_id: 1, student_name: 'STUDENT', usn: 'TEST001' } }]) : [
           { semester: '10', attempted: '2', passed: '2', failed: '0' }, { semester: '2', attempted: '2', passed: '1', failed: '1' }
         ];
       }
@@ -125,6 +125,18 @@ test('top scorer drill-down retains student, batch, session and passed-with-CGPA
   assert.equal(call.query.include[0].required, true);
   assert.equal(response.body.data[0].student_id, 5);
   assert.equal(response.body.data[0].exam_session_id, 10);
+});
+
+test('dashboard keeps every student whose dense rank is 1 through 10', async () => {
+  const rows = Array.from({ length: 12 }, (_, index) => ({
+    result_id: index + 1, exam_session_id: 10, attempt_no: 1, sgpa: '9.00', cgpa: index < 3 ? '9.33' : index < 12 ? '9.11' : '9.00', result_status: 'pass',
+    Student: { student_id: index + 1, batch_id: 1, student_name: `STUDENT ${index + 1}`, usn: `TEST${index + 1}` }
+  }));
+  const f = fixture({ topScorerRows: rows });
+  const response = await request(f.controller, 'topScorers', { batch_id: '1' });
+  assert.equal(response.body.data.length, 12);
+  assert.deepEqual(response.body.data.slice(0, 3).map(row => row.rank), [1, 1, 1]);
+  assert.ok(response.body.data.every(row => row.rank <= 10));
 });
 
 test('invalid filters are rejected before any database query', async () => {
