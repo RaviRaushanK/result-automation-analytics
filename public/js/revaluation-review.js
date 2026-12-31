@@ -99,7 +99,19 @@
     var checked = form.querySelector(
       'input.rev-decision[name="decision_' + srid + '"]:checked');
     var accepting = !!checked && checked.value === 'accept';
-    [els.intEl, els.extEl].forEach(function (el) {
+    if (els.intEl) {
+      // Internal marks are displayed from the stored SubjectResult and are
+      // never editable during revaluation.
+      els.intEl.disabled = true;
+      els.intEl.required = false;
+      els.intEl.setAttribute('readonly', 'readonly');
+      els.intEl.setAttribute('aria-readonly', 'true');
+      els.intEl.setAttribute('tabindex', '-1');
+      els.intEl.setCustomValidity('');
+      els.intEl.removeAttribute('aria-invalid');
+      els.intEl.classList.remove('is-invalid');
+    }
+    [els.extEl].forEach(function (el) {
       if (!el) return;
       el.disabled = !accepting;
       el.required = accepting;
@@ -151,9 +163,9 @@
       var feedback = document.getElementById(field.id + '_feedback');
       if (feedback) feedback.textContent = error || 'Enter a whole number from 0 to ' + field.max + '.';
     });
-    if (!els.intEl || !els.extEl || els.intEl.disabled || els.extEl.disabled) return;
+    if (!els.intEl || !els.extEl || els.extEl.disabled) return;
     var row = els.extEl.closest('tr');
-    if (row && els.intEl.validity.valid && els.extEl.validity.valid
+    if (row && els.intEl.value !== '' && els.extEl.validity.valid
       && Number(els.intEl.value) + Number(els.extEl.value) > Number(row.dataset.maxMarks)) {
       var error = 'Internal plus revised external marks must not exceed ' + row.dataset.maxMarks + '.';
       els.extEl.setCustomValidity(error);

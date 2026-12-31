@@ -1246,11 +1246,15 @@ function validateAndComputeRevised(a) {
         rejection_reason: 'ADMIN_REJECTED' } };
   }
 
-  const i = normalizeIntInput(a.internalRaw);
+  // Internal marks are database-owned. Revaluation cards update only final
+  // (external) marks, so never trust an internal value from the browser/OCR.
+  const storedInternal = academicIntegrity.present(a.sr.internal_marks)
+    ? Number(a.sr.internal_marks) : null;
+  const i = normalizeIntInput(storedInternal);
   const e = normalizeIntInput(a.externalRaw);
   const limits = subjectLimits(a.subject);
 
-  if (!i.present) errors.push('Internal marks are required.');
+  if (!i.present) errors.push('Stored internal marks are unavailable.');
   else if (i.invalid) errors.push('Internal marks must be a whole number.');
   else if (i.value < 0 || i.value > limits.maxInt) {
     errors.push('Internal marks must be between 0 and ' + limits.maxInt + '.');
@@ -1624,8 +1628,13 @@ async function loadReviewState(importId, optsIn) {
     const priorExt = prior && prior.proposed_revised_external_marks != null
       ? Number(prior.proposed_revised_external_marks) : null;
     const databaseInternal = academicIntegrity.present(sr.internal_marks) ? Number(sr.internal_marks) : null;
-    const ocrExt = ev.manual_entry || ev.manual_candidate ? null : ev.revised_external_marks;
-    const revInt = priorInt ?? databaseInternal;
+    // The marks used in the review editor must come from the card's printed
+    // Final Marks column. RV Marks is document evidence only and must not be
+    // substituted for the final mark. Legacy extracted records may only have
+    // revised_external_marks, so retain that as a compatibility fallback.
+    const ocrExt = ev.manual_entry || ev.manual_candidate ? null
+      : (ev.finalMarks !== null && ev.finalMarks !== undefined ? ev.finalMarks : ev.revised_external_marks);
+    const revInt = databaseInternal;
     const revExt = (priorExt != null) ? priorExt : ((ocrExt !== null && ocrExt !== undefined) ? Number(ocrExt) : null);
     const revTotal = (revInt !== null && revExt !== null) ? (revInt + revExt) : null;
     return {
@@ -1637,6 +1646,7 @@ async function loadReviewState(importId, optsIn) {
       maxExternal: limits.maxExt,
       passMinimums: mcaPolicy.passRules.thresholds({ subject_type: subj?.subject_type, max_internal: limits.maxInt, max_external: limits.maxExt, max_marks: limits.maxTotal }),
       maxMarks: limits.maxTotal,
+      databaseInternal,
       origMarks: sr ? Number(sr.marks) : null,
       origStatus: sr ? sr.result_status : null,
       origGrade: sr ? sr.grade : null,

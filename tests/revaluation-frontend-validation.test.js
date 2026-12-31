@@ -141,7 +141,7 @@ test('total ceilings receive field feedback and corrections clear stale custom e
   const f = fixture(); f.row.dataset.maxMarks = '60'; f.internal.value = '40'; f.external.value = '40';
   assert.equal(f.submit(), true);
   assert.match(f.elements.ext_1_feedback.textContent, /must not exceed 60/);
-  f.internal.value = '20'; f.internal.dispatch('input');
+  f.external.value = '20'; f.external.dispatch('input');
   assert.equal(f.external.error, '');
   assert.equal(f.submit(), false);
 });
@@ -155,7 +155,8 @@ test('ambiguous picks and exceptional-status acknowledgments are required only f
   assert.equal(f.pick.required, false); assert.equal(f.ack.required, false);
   assert.equal(f.submit(), false);
   f.choose('accept');
-  assert.equal(f.internal.required, true); assert.equal(f.pick.required, true); assert.equal(f.ack.required, true);
+  assert.equal(f.internal.required, false); assert.equal(f.internal.disabled, true);
+  assert.equal(f.external.required, true); assert.equal(f.pick.required, true); assert.equal(f.ack.required, true);
   assert.equal(f.submit(), true);
   f.pick.value = '1'; f.pick.dispatch('change'); f.ack.checked = true; f.ack.dispatch('change');
   assert.equal(f.submit(), false);

@@ -310,8 +310,7 @@
   // frozen proposal exists for this target, it wins.
   const hasPrefill = (ev.revised_int !== null && ev.revised_int !== undefined)
                   || (ev.revised_ext !== null && ev.revised_ext !== undefined);
-  const preInt = entered ? entered.internal
-    : ((ev.revised_int !== null && ev.revised_int !== undefined) ? String(ev.revised_int) : '');
+  const preInt = r.databaseInternal !== null && r.databaseInternal !== undefined ? String(r.databaseInternal) : '';
   const preExt = entered ? entered.external
     : ((ev.revised_ext !== null && ev.revised_ext !== undefined) ? String(ev.revised_ext) : '');
   // Extracted subjects start accepted; manual additions start rejected.
@@ -372,7 +371,7 @@
 
 <% if (!editable && prop) { %>
               <td class="text-center">
-                <span class="fw-bold"><%= prop.decision === 'accept' ? prop.proposed_revised_internal_marks : '—' %></span>
+                <span class="fw-bold"><%= prop.decision === 'accept' ? (r.databaseInternal ?? '—') : '—' %></span>
               </td>
               <td class="text-center">
                 <span class="fw-bold"><%= prop.decision === 'accept' ? prop.proposed_revised_external_marks : '—' %></span>
@@ -394,17 +393,17 @@
               <td class="text-center">
                 <input type="number" min="0" max="<%= r.maxInternal %>" step="1"
                        name="internal_<%= r.srid %>" id="int_<%= r.srid %>" aria-label="Internal marks for <%= r.code %>"
-                       value="<%= preInt %>" class="form-control form-control-sm rev-int"
+                       value="<%= preInt %>" class="form-control form-control-sm rev-int" readonly aria-readonly="true"
                        data-srid="<%= r.srid %>" aria-describedby="int_<%= r.srid %>_feedback"
-                       <%= editable && defAccept ? '' : 'disabled' %>>
+                       disabled>
                 <div class="invalid-feedback" id="int_<%= r.srid %>_feedback">Enter whole-number internal marks from 0 to <%= r.maxInternal %>.</div>
               </td>
               <td class="text-center">
                 <input type="number" min="0" max="<%= r.maxExternal %>" step="1"
-                       name="external_<%= r.srid %>" id="ext_<%= r.srid %>" aria-label="Revised external marks for <%= r.code %>"
+                       name="external_<%= r.srid %>" id="ext_<%= r.srid %>" aria-label="Final marks for <%= r.code %>"
                        value="<%= preExt %>" class="form-control form-control-sm rev-ext"
-                       data-srid="<%= r.srid %>" aria-describedby="ext_<%= r.srid %>_feedback" <%= editable && defAccept ? '' : 'disabled' %>>
-                <div class="invalid-feedback" id="ext_<%= r.srid %>_feedback">Enter whole-number revised external marks from 0 to <%= r.maxExternal %>.</div>
+                       data-srid="<%= r.srid %>" aria-describedby="ext_<%= r.srid %>_feedback" <%= editable && defAccept ? '' : 'disabled' %>> 
+                <div class="invalid-feedback" id="ext_<%= r.srid %>_feedback">Enter whole-number final marks from 0 to <%= r.maxExternal %>.</div>
               </td>
               <td class="text-center">
                 <span id="tot_<%= r.srid %>" class="fw-bold text-primary">—</span>
