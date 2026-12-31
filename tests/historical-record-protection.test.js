@@ -290,7 +290,7 @@ for (const field of ['usn', 'batch_id']) {
 
 test('controlled revaluation approval creates separate event while preserving original Result/SubjectResult', async () => {
   const subject = { subject_id: 1, subject_code: 'C1', subject_name: 'Course', credits: 4, max_internal: 50, max_external: 50, max_marks: 100 };
-  const sr = { subject_result_id: 11, result_id: 10, subject_id: 1, marks: 40, grade: 'F', result_status: 'fail', Subject: subject };
+  const sr = { subject_result_id: 11, result_id: 10, subject_id: 1, internal_marks: 20, external_marks: 20, marks: 40, grade: 'F', result_status: 'fail', Subject: subject };
   const result = { result_id: 10, student_id: 7, exam_session_id: 20, attempt_no: 1, exam_type: 'REGULAR', sgpa: 0, cgpa: 0,
     Student: { student_name: 'AUDIT STUDENT', usn: 'AUDIT001' }, ExamSession: { semester: '1' }, SubjectResults: [sr] };
   const before = JSON.stringify(result), events = [];
@@ -298,8 +298,8 @@ test('controlled revaluation approval creates separate event while preserving or
     documents: [{ file_name: 'isolated-card.pdf' }], ocr: { extraction_status: 'extracted',
       student_candidates: { name: 'AUDIT STUDENT', usn: 'AUDIT001' }, subjects: [{ subject_result_id: 11, subjectCode: 'C1' }] },
     review: { submitted_by: 1, baselines: { 11: { marks: 40, status: 'fail' } },
-      proposal: [{ subject_result_id: 11, decision: 'accept', proposed_revised_internal_marks: 40,
-        proposed_revised_external_marks: 40, proposed_revised_total_marks: 80 }] } };
+      proposal: [{ subject_result_id: 11, decision: 'accept', proposed_revised_internal_marks: 20,
+        proposed_revised_external_marks: 40, proposed_revised_total_marks: 60 }] } };
   const ocr = { validation_status: 'validated', extracted_json: saved, set(key, value) { this[key] = value; }, save: async () => {} };
   const log = { import_id: 9, import_type: 'REVALUATION', status: 'extracted', OcrExtractions: [ocr], update: async () => {} };
   const transaction = { LOCK: { UPDATE: 'UPDATE' }, commit: async () => {}, rollback: async () => assert.fail('Approval should commit') };
@@ -314,7 +314,7 @@ test('controlled revaluation approval creates separate event while preserving or
   saved.review.target_snapshot = integrity.snapshot(result); saved.review.identity_verified = { usn: true, semester: true, period: true, old_marks: true, old_status: true, old_status_11: true };
   const res = response(); await controller.approveReview({ params: { importId: 9 }, session: { adminId: 1 }, body: { review_token: integrity.digest(saved.review) } }, res);
   assert.equal(res.url, '/revaluation/outcome/9'); assert.equal(events.length, 1);
-  assert.equal(events[0].subject_result_id, 11); assert.equal(events[0].revised_marks, 80);
+  assert.equal(events[0].subject_result_id, 11); assert.equal(events[0].revised_marks, 60);
   assert.equal(events[0].revaluation_status, 'approved'); assert.equal(events[0].is_effective, true);
   assert.equal(JSON.stringify(result), before);
 });

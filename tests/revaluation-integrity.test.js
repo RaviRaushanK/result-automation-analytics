@@ -9,7 +9,7 @@ const integrity = require('../services/revaluationIntegrity');
 const common = require('../services/academicIntegrity');
 const policy = require('../services/academicPolicy');
 function fixture() {
-  const subject = { subject_id: 1, subject_code: 'MMC101', subject_type: 'theory', max_internal: 50, max_external: 50, max_marks: 100, credits: 4 };
+  const subject = { subject_id: 1, subject_code: 'MMC101', subject_type: 'theory', max_internal: 40, max_external: 50, max_marks: 100, credits: 4 };
   const sr = { subject_result_id: 1, result_id: 7, subject_id: 1, internal_marks: 20, external_marks: 20, marks: 40, grade: 'F', result_status: 'fail', Subject: subject };
   const result = { result_id: 7, student_id: 7, exam_session_id: 20, exam_type: 'REGULAR', attempt_no: 1, sgpa: 0, cgpa: 0,
     Student: { usn: 'AUDIT001', student_name: 'AUDIT STUDENT' }, ExamSession: { semester: '1', exam_session: 'Dec', exam_year: 2025 }, SubjectResults: [sr] };
@@ -21,7 +21,7 @@ function fixture() {
         subjects: [{ subject_result_id: 1, subjectCode: 'MMC101', oldMarks: 20, oldResult: 'PASS' }] },
       review: { version: 1, identity_verified: { usn: true, semester: true, period: true, old_marks: true, old_status: true }, target_snapshot: integrity.snapshot(result), submitted_by: 1,
         baselines: { 1: { marks: 40, status: 'fail' } }, proposal: [{ subject_result_id: 1, decision: 'accept',
-          proposed_revised_internal_marks: 40, proposed_revised_external_marks: 40, proposed_revised_total_marks: 80 }] } };
+          proposed_revised_internal_marks: 20, proposed_revised_external_marks: 40, proposed_revised_total_marks: 60 }] } };
     const ocr = { validation_status: 'validated', extracted_json: saved, set(key, value) { this[key] = value; }, save: async () => {} };
     const log = { import_id: id, import_type: 'REVALUATION', status: 'extracted', OcrExtractions: [ocr], update: async values => Object.assign(log, values) };
     logs.set(id, log); return saved;
@@ -93,7 +93,7 @@ test('backend approval saves explicit external evidence without UI additions or 
   assert.match(await f.approve(9), /outcome/);
   assert.equal(f.events[0].revised_internal_marks, null);
   assert.equal(f.events[0].revised_external_marks, 40);
-  assert.equal(f.events[0].revised_marks, 80);
+  assert.equal(f.events[0].revised_marks, 60);
   assert.equal(JSON.stringify(f.result), before);
 });
 
@@ -135,10 +135,10 @@ test('canonical snapshot comparison preserves values, types, missing fields and 
 });
 
 test('revaluation approval rechecks MCA component failures and preserves originals', async () => {
-  for (const [internal, external, status, grade] of [[37,14,'fail','F'],[24,50,'fail','F'],[30,20,'pass','C']]) {
+  for (const [external, status, grade] of [[14,'fail','F'],[50,'pass','A'],[20,'fail','F']]) {
     const f = fixture(), saved = f.draft(9), before = JSON.stringify(f.result);
-    Object.assign(saved.review.proposal[0], { proposed_revised_internal_marks:internal,
-      proposed_revised_external_marks:external, proposed_revised_total_marks:internal+external });
+    Object.assign(saved.review.proposal[0], { proposed_revised_internal_marks:20,
+      proposed_revised_external_marks:external, proposed_revised_total_marks:20+external });
     assert.match(await f.approve(9),/outcome/);
     assert.equal(f.events[0].revised_status,status);
     assert.equal(f.events[0].revised_grade,grade);
@@ -192,7 +192,7 @@ test('revaluation project SEE requirement works for model getter attributes, not
   Object.defineProperty(f.sr.Subject,'subject_type',{get:()=> 'project'});
   const saved = f.draft(9);
   saved.ocr.subjects[0].oldResult = 'FAIL';
-  Object.assign(saved.review.proposal[0],{proposed_revised_internal_marks:30,proposed_revised_external_marks:20,proposed_revised_total_marks:50});
+  Object.assign(saved.review.proposal[0],{proposed_revised_internal_marks:20,proposed_revised_external_marks:20,proposed_revised_total_marks:40});
   assert.match(await f.approve(9),/outcome/);
   assert.equal(f.events[0].revised_status,'fail');
   assert.equal(f.events[0].revised_grade,'F');
@@ -226,10 +226,10 @@ test('renamed identical document cannot create a second event; non-admin approva
   f.draft(11); f.models.AdminUser.findByPk = async () => ({ status: 'active', role: 'faculty' });
   assert.match(await f.approve(11), /active administrator/); assert.equal(f.events.length, 1);
 });
-for (const total of [0, 40, 80]) {
+for (const total of [20, 40, 70]) {
   test('valid revised delta is permitted at final approval: ' + (total - 40), async () => {
     const f = fixture(), saved = f.draft(9);
-    Object.assign(saved.review.proposal[0], { proposed_revised_internal_marks: total / 2, proposed_revised_external_marks: total / 2, proposed_revised_total_marks: total });
+    Object.assign(saved.review.proposal[0], { proposed_revised_internal_marks: 20, proposed_revised_external_marks: total - 20, proposed_revised_total_marks: total });
     assert.match(await f.approve(9, { revaluation_status: 'rejected', is_effective: false }), /outcome/);
     assert.equal(f.events[0].revised_marks, Math.max(total, 40)); assert.equal(f.events[0].revaluation_status, 'approved'); assert.equal(f.events[0].is_effective, true);
     assert.equal(f.sr.marks, 40);

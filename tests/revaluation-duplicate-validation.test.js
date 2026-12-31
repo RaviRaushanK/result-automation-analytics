@@ -16,7 +16,7 @@ function fixture(approved = true) {
   const result = { result_id: 7, student_id: 7, exam_session_id: 20, attempt_no: 1, exam_type: 'REGULAR',
     Student: { student_name: 'TEST STUDENT', usn: '1MV25MC027' },
     ExamSession: { semester: '1', exam_session: 'Jan', exam_year: 2026 },
-    SubjectResults: [{ subject_result_id: 1, subject_id: 1, result_id: 7, marks: 40, external_marks: 20, grade: 'F', result_status: 'fail', Subject: subject }] };
+    SubjectResults: [{ subject_result_id: 1, subject_id: 1, result_id: 7, marks: 40, internal_marks: 20, external_marks: 20, grade: 'F', result_status: 'fail', Subject: subject }] };
   const saved = { result_id: 7, student_id: 7, exam_session_id: 20, attempt: { attempt_no: 1, exam_type: 'REGULAR' },
     student: { name: 'TEST STUDENT', usn: '1MV25MC027' },
     subjects: [{ subject_result_id: 1, subject_code: 'C1', subject_name: 'Course' }],
@@ -426,7 +426,7 @@ for (const value of ['50abc', '35.9', '1e3', [], [40], {}, null, Infinity, -1, 5
   test('direct review submission rejects malformed revised marks ' + JSON.stringify(value), async () => {
     const f = fixture(false);
     const response = await f.invoke('submitReview', { body: { source_token: integrity.digest(f.ocr.extracted_json), verify_usn: '1', verify_semester: '1', verify_period: '1', verify_old_marks: '1', verify_old_status: '1',
-      decision_1: 'accept', internal_1: value, external_1: '40', is_effective: true, revaluation_status: 'approved' } });
+      decision_1: 'accept', internal_1: '20', external_1: value, is_effective: true, revaluation_status: 'approved' } });
     assert.equal(response.statusCode, 422); assert.equal(f.ocr.validation_status, 'pending'); assert.equal(f.state.writes, 0);
   });
 }

@@ -22,6 +22,7 @@ const Tesseract = require('tesseract.js');
 
 const ai = require('./aiProviders');
 const pageRenderer = require('./pageRenderer');
+const { subjectTypeFromIdentity } = require('../public/js/mca-pass-rules');
 
 const IMAGE_EXT = ['.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff'];
 const PDF_EXT = ['.pdf'];
@@ -269,7 +270,7 @@ function buildExtraction({ filePath, resultType, merged, rawText, extractionMeth
             subjects.push({
                 subjectCode: code,
                 subjectName: row.subjectName || '',
-                subjectType: /LAB/i.test(code) || /LABORATORY|LAB/i.test(row.subjectName || '') ? 'lab' : 'theory',
+                subjectType: subjectTypeFromIdentity(code, row.subjectName),
                 internalMarks,
                 externalMarks,
                 totalMarks,

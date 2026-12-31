@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const pdfAdmission = require('./pdfAdmission');
+const { subjectTypeFromIdentity } = require('../public/js/mca-pass-rules');
 // Content-keyed, bounded read cache stores evidence and deterministic native
 // table misses. No draft or academic data is written; OCR failures remain retryable.
 const originalResultEvidenceCache = new Map();
@@ -861,7 +862,7 @@ const documentExtractor = {
       result = res.startsWith('P') ? 'P' : res.startsWith('F') ? 'F' : res;
     }
 
-    const subjectType = /LABORATORY|\bLAB\b/i.test(subjectName) || /LAB/i.test(subjectCode) ? 'lab' : 'theory';
+    const subjectType = subjectTypeFromIdentity(subjectCode, subjectName);
 
     return {
       subjectCode,

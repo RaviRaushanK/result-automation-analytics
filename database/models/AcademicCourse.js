@@ -4,7 +4,7 @@ module.exports = (sequelize, DataTypes) => sequelize.define('AcademicCourse', {
   semester: { type: DataTypes.STRING(20), allowNull: false },
   subject_code: { type: DataTypes.STRING(20), allowNull: false },
   subject_name: { type: DataTypes.STRING(100), allowNull: false },
-  subject_type: { type: DataTypes.ENUM('theory', 'lab', 'project'), allowNull: false },
+  subject_type: { type: DataTypes.ENUM('theory', 'lab', 'project', 'internship', 'seminar', 'dissertation', 'viva'), allowNull: false },
   credits: { type: DataTypes.INTEGER, allowNull: false },
   max_internal: { type: DataTypes.INTEGER, allowNull: false },
   max_external: { type: DataTypes.INTEGER, allowNull: false },

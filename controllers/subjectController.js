@@ -10,6 +10,7 @@ const {
   Batch,
   sequelize,
 } = require("../database/models");
+const { SUBJECT_TYPES } = require('../public/js/mca-pass-rules');
 
 // Shown when a subject is still referenced by student result data
 // (subject_results.subject_id uses ON DELETE RESTRICT). The raw database error
@@ -22,7 +23,6 @@ const SUBJECT_PAGE_STYLES = [
   "/css/batches.css",
   "/css/subjects.css",
 ];
-const SUBJECT_TYPES = ["theory", "lab", "project"];
 
 function generateUuid() {
   return typeof crypto.randomUUID === "function"
@@ -433,4 +433,5 @@ const subjectController = {
   },
 };
 
+subjectController.validateSubject = validateSubject;
 module.exports = subjectController;

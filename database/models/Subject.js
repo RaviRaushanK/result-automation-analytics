@@ -26,7 +26,7 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false
     },
     subject_type: {
-      type: DataTypes.ENUM('theory', 'lab', 'project'),
+      type: DataTypes.ENUM('theory', 'lab', 'project', 'internship', 'seminar', 'dissertation', 'viva'),
       allowNull: false
     },
     credits: {
