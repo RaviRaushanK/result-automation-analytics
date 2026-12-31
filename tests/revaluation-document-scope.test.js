@@ -11,6 +11,31 @@ const integrity = require('../services/revaluationIntegrity');
 const scope = require('../services/revaluationScope');
 const codes = ['MMC101', 'MMC102', 'MMC103', 'MMC104', 'MMC105', 'MMCL106'];
 
+test('Final Marks supplies the review external value while RV Marks stays evidence', () => {
+  const built = extractor.buildCandidates({ usn: '1MV25MC074', name: 'TEST STUDENT', semester: 1,
+    subjects: [{ subjectCode: 'MMC101', internalMarks: 41, oldMarks: 18, rvMarks: 12, finalMarks: 18,
+      oldResult: 'F', rvResult: 'F', finalResult: 'F' }], parser_warnings: [], lines: [] }, {
+    studentUsn: '1MV25MC074', studentName: 'TEST STUDENT', allSubjectResults: [
+      { subject_result_id: 1, subject_code: 'MMC101', subject_name: 'MMC101', internal_marks: 41 }
+    ] });
+  const row = built.ocr.subjects[0];
+  assert.equal(row.rvMarks, 12);
+  assert.equal(row.finalMarks, 18);
+  assert.equal(row.revised_external_marks, 18);
+  assert.equal(row.revised_marks, 18);
+});
+
+test('missing Final Marks leaves review external value blank and raises a warning', () => {
+  const built = extractor.buildCandidates({ usn: '1MV25MC074', name: 'TEST STUDENT', semester: 1,
+    subjects: [{ subjectCode: 'MMC101', internalMarks: 41, oldMarks: 18, rvMarks: 12 }],
+    parser_warnings: [], lines: [] }, {
+    studentUsn: '1MV25MC074', studentName: 'TEST STUDENT', allSubjectResults: [
+      { subject_result_id: 1, subject_code: 'MMC101', subject_name: 'MMC101', internal_marks: 41 }
+    ] });
+  assert.equal(built.ocr.subjects[0].revised_external_marks, null);
+  assert.ok(built.ocr.warnings.some(warning => /Final Marks for MMC101 are missing or unreadable/.test(warning)));
+});
+
 function fixture(documentCodes = ['MMC105'], examType = 'REGULAR') {
   const result = { result_id: 7, student_id: 1, exam_session_id: 20, attempt_no: examType === 'BACKLOG' ? 2 : 1,
     exam_type: examType, Student: { usn: '1MV25MC074', student_name: 'TEST STUDENT' },
