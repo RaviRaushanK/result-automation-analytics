@@ -267,10 +267,19 @@
       byStatus[key] = (byStatus[key] || 0) + 1;
     });
     var statusKeys = Object.keys(byStatus);
+    var statusColors = statusKeys.map(function (status) {
+      if (status === 'FAIL') return 'red';
+      if (status === 'PASS') return 'green';
+      return 'amber';
+    });
     api.render('failed-status-chart', {
       type: 'doughnut',
       labels: statusKeys,
-      datasets: [{ label: 'Records', data: statusKeys.map(function (k) { return byStatus[k]; }) }],
+      datasets: [{
+        label: 'Records',
+        data: statusKeys.map(function (k) { return byStatus[k]; }),
+        colors: statusColors
+      }],
       decimals: 0,
       emptyMessage: 'No status values in the listed records.'
     });

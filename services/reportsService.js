@@ -135,7 +135,7 @@ function columns(type, mode) {
   if (type === 'subject') pairs = [...identity, ...attempt, ...outcome];
   if (type === 'revaluation') pairs = [...identity, ...attempt, ['subject_code', 'Subject Code'], ['subject_name', 'Subject Name'], ['revaluation_no', 'Revaluation No.'],
     ['original_internal_marks', 'Original IA'], ['original_external_marks', 'Original EX'],
-    ['revised_internal_marks', 'Revised IA'], ['revised_external_marks', 'Revised EX'],
+    ['revised_external_marks', 'Revised EX'],
     ['original_marks', 'Original total'], ['original_status', 'Original Result'], ['revised_marks', 'Revised total'], ['revised_grade', 'Revised Grade'], ['revised_status', 'Revised Result'], ['revaluation_status', 'Revaluation Status'], ['is_effective', 'Effective'], ['reviewed_at', 'Reviewed At']];
   if (mode === 'effective' && type !== 'class' && type !== 'revaluation') pairs.push(['revaluated', 'Revaluated']);
   return pairs.map(([key, label]) => ({ key, label, ...(key === 'internal_marks'
