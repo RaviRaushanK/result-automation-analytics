@@ -176,6 +176,9 @@ function buildCandidates(engineOut, serverCtx) {
     if (conf !== 'high') {
       warnings.push(`Marks for ${rawCode} are incomplete or inconsistent on the document (confidence: ${conf}); candidates preserved for manual verification.`);
     }
+    if (s.finalMarks === null || s.finalMarks === undefined || s.finalMarks === '') {
+      warnings.push(`Final Marks for ${rawCode} are missing or unreadable; Rev. Ext was left blank for manual review.`);
+    }
 
     // Map status (prefer finalResult, fall back to rvResult, then oldResult)
     const rawStatus = s.finalResult || s.rvResult || s.oldResult || null;
@@ -209,12 +212,12 @@ function buildCandidates(engineOut, serverCtx) {
       subject_name_candidate: s.subjectName || '',
       // Legacy "revised_*" compatibility aliases for the review/edit workflow.
       // internalMarks → revised_internal_marks
-      // rvMarks       → revised_external_marks  (the revaluation mark on the card,
-      //                                          NOT oldMarks; oldMarks is the original
-      //                                          attempt mark which has a different meaning)
-      // finalMarks    → revised_marks
+      // finalMarks    → revised_external_marks (authoritative revised external mark
+      //                                          used by the review editor)
+      // rvMarks       remains independent document evidence; it is not the reviewed
+      //               revised external value.
       revised_internal_marks: (s.internalMarks === undefined ? null : s.internalMarks),
-      revised_external_marks: (s.rvMarks === undefined ? null : s.rvMarks),
+      revised_external_marks: (s.finalMarks === undefined ? null : s.finalMarks),
       revised_marks: (s.finalMarks === undefined ? null : s.finalMarks),
       revised_status_candidate: statusCanon,
       raw_status: rawStatus,
