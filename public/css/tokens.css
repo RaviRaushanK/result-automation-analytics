@@ -156,6 +156,12 @@ body {
 .brand-icon .material-icons {
   font-size: 1.25rem;
 }
+.brand-logo {
+  display: block;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+}
 .brand-text {
   display: flex;
   flex-direction: column;

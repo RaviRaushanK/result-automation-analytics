@@ -1,6 +1,6 @@
 <section class="registration-page"><div class="registration-shell">
   <aside class="registration-intro">
-    <a class="registration-brand" href="/"><span class="material-icons" aria-hidden="true">school</span><span>SRAAS<small>Academic management</small></span></a>
+    <a class="registration-brand" href="/"><img class="brand-logo" src="/images/sraas-logo.svg?v=20270101-8" alt="" aria-hidden="true"><span>SRAAS<small>Academic management</small></span></a>
     <div class="registration-welcome"><span class="registration-eyebrow">YOUR INSTITUTION. CONNECTED.</span><h2>A smarter start to your academic workspace.</h2><p>Join your institution to explore dashboards, academic analysis, and reports.</p></div>
     <ol class="registration-steps" aria-label="Account setup progress">
       <li class="<%= stage === 'details' ? 'is-current' : (stage === 'verify' || stage === 'complete' ? 'is-done' : '') %>" <%- stage === 'details' ? 'aria-current="step"' : '' %>><span>1</span><div>Account details<small>Set up your sign-in information</small></div></li>

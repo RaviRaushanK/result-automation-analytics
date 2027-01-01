@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">SRAAS academic analytics logo</title>
+  <desc id="desc">Blue rounded square with white rising results bars, a green upward arrow, and a graduation cap.</desc>
+  <defs>
+    <linearGradient id="sraas-bg" x1="54" y1="34" x2="462" y2="486" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+    <pattern id="analytics-grid" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M64 0H0V64" fill="none" stroke="#FFFFFF" stroke-opacity=".075" stroke-width="2"/>
+    </pattern>
+    <clipPath id="logo-clip">
+      <rect x="2" y="2" width="508" height="508" rx="110"/>
+    </clipPath>
+  </defs>
+
+  <!-- Analytics-themed SRAAS background -->
+  <rect x="2" y="2" width="508" height="508" rx="110" fill="url(#sraas-bg)"/>
+  <g clip-path="url(#logo-clip)" aria-hidden="true">
+    <rect x="2" y="2" width="508" height="508" fill="url(#analytics-grid)"/>
+    <path d="M-20 386C76 344 112 382 178 321s111-8 166-70c53-61 105-43 201-105" fill="none" stroke="#FFFFFF" stroke-opacity=".09" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="178" cy="321" r="5" fill="#FFFFFF" fill-opacity=".14"/>
+    <circle cx="344" cy="251" r="5" fill="#FFFFFF" fill-opacity=".14"/>
+    <circle cx="445" cy="168" r="5" fill="#FFFFFF" fill-opacity=".14"/>
+  </g>
+  <rect x="2" y="2" width="508" height="508" rx="110" fill="none" stroke="#FFFFFF" stroke-opacity=".16" stroke-width="4"/>
+
+  <!-- Supplied foreground artwork, without its original background. -->
+  <path d="M 108 358 Q 108 348 118 348 L 174 348 Q 184 348 184 358 L 184 432 L 108 432 Z" fill="#FFFFFF" />
+  <path d="M 212 282 Q 212 272 222 272 L 278 272 Q 288 272 288 282 L 288 432 L 212 432 Z" fill="#FFFFFF" />
+  <path d="M 316 206 Q 354 222 392 206 L 392 432 L 316 432 Z" fill="#FFFFFF" />
+  <polygon points="71,316 217,192 203,176 268,163 245,224 231,208 85,332" fill="#12B77A" />
+  <path d="M 354 78 L 444 118 L 354 158 L 264 118 Z" fill="#12B77A" stroke="#12B77A" stroke-width="6" stroke-linejoin="round" />
+  <path d="M 302 148 L 354 171 L 406 148 L 406 184 Q 354 208 302 184 Z" fill="#12B77A" />
+  <rect x="424" y="124" width="7" height="54" fill="#12B77A" />
+  <circle cx="427.5" cy="178" r="7.5" fill="#12B77A" />
+  <path d="M 422 184 L 433 184 L 437 210 Q 437 214 433 214 L 422 214 Q 418 214 418 210 Z" fill="#12B77A" />
+</svg>

@@ -1,4 +1,4 @@
-// Main entry point for the Student Result Analysis & Academic Analytics System (SRAAS)
+// Main entry point for the Student Result Automation & Analytics System (SRAAS)
 
 const dotenv = require("dotenv");
 dotenv.config();

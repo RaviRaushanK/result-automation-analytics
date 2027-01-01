@@ -4,6 +4,7 @@
 .registration-intro{padding:40px 32px;background:radial-gradient(ellipse at bottom left,#203f74,transparent 75%),#12233f;color:#fff;display:flex;flex-direction:column}
 .registration-brand{display:flex;gap:12px;align-items:center;color:#fff;text-decoration:none;font-size:21px;font-weight:700;letter-spacing:.03em}
 .registration-brand>.material-icons{font-size:28px;padding:10px;background:#ffffff12;border:1px solid #ffffff20;border-radius:12px}
+.registration-brand>.brand-logo{display:block;width:48px;height:48px;flex:0 0 48px}
 .registration-brand small{display:block;font-size:11px;font-weight:400;color:#b9c9e0;letter-spacing:.03em;margin-top:3px}
 .registration-welcome{margin:60px 0 34px}
 .registration-eyebrow{font-size:10px;font-weight:700;letter-spacing:.15em;color:#567096}

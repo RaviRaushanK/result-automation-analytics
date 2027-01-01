@@ -10,6 +10,7 @@
 .home-header{display:flex;justify-content:space-between;align-items:center;padding-block:26px;border-bottom:1px solid #dfe6ef}
 .home-brand{display:flex;align-items:center;gap:11px;color:#17243b;font-size:21px;font-weight:700;letter-spacing:.02em;text-decoration:none}
 .home-brand>.material-icons{display:grid;place-items:center;width:43px;height:43px;border-radius:12px;background:#172d50;color:#fff;font-size:25px}
+.home-brand>.brand-logo{display:block;width:43px;height:43px;flex:0 0 43px}
 .home-brand small{display:block;color:#71809a;font-size:10px;font-weight:400;letter-spacing:.03em;margin-top:3px}
 .home-header nav{display:flex;gap:28px;align-items:center}
 .home-nav-link,.home-secondary{font-size:12px;font-weight:600;color:#5a6b83;text-decoration:none}

@@ -2,6 +2,7 @@
 .account-access-card{width:100%;max-width:510px;padding:32px;border:1px solid var(--card-border);border-radius:20px;background:var(--card-bg);box-shadow:0 16px 48px #0000000c;overflow-wrap:anywhere}
 .account-access-brand{display:flex;align-items:center;gap:11px;color:var(--text-primary);text-decoration:none;font-size:17px;font-weight:650;margin-bottom:34px;width:fit-content}
 .account-access-brand>.material-icons{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--primary-brand);color:#fff;font-size:24px}
+.account-access-brand>.brand-logo{display:block;width:40px;height:40px;flex:0 0 40px}
 .account-access-brand small{display:block;margin-top:2px;color:var(--text-secondary);font-size:11px;font-weight:400}
 .account-access-icon{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:var(--sidebar-active);color:var(--primary-brand);margin-bottom:20px}
 .account-access-icon .material-icons{font-size:31px}

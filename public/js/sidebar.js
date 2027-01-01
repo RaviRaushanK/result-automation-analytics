@@ -1,5 +1,5 @@
 /**
- * SRAS Sidebar Controller
+ * SRAAS Sidebar Controller
  * Handles responsive sidebar behavior:
  * - Desktop: collapsible icon-only mode (240px ↔ 72px)
  * - Tablet: starts collapsed, expandable
