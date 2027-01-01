@@ -11,7 +11,9 @@
   'use strict';
 
   const STORAGE_KEY = 'sras-sidebar-collapsed';
-  const MOBILE_BREAKPOINT = 768;
+  // Tablets use the drawer too; keeping the content full-width is more usable
+  // than permanently reserving an icon-only rail at 768px.
+  const MOBILE_BREAKPOINT = 1024;
   const DESKTOP_BREAKPOINT = 1024;
 
   const sidebar = document.getElementById('sidebar');
@@ -155,6 +157,8 @@
 
   function openMobileDrawer() {
     if (!isMobile()) return;
+    // Mobile uses a full labelled drawer, never the desktop/tablet icon rail.
+    sidebar.classList.remove('collapsed', 'expanded');
     sidebar.classList.add('mobile-open');
     sidebarOverlay.classList.add('active');
     sidebarToggle.setAttribute('aria-expanded', 'true');
@@ -239,8 +243,8 @@
     clearTimeout(resizeTimeout);
     resizeTimeout = setTimeout(function () {
       const wasMobile = sidebar.classList.contains('mobile-open');
-      if (isMobile() && sidebar.classList.contains('faculty-sidebar')) {
-        // A Faculty tablet rail must become a fully labelled mobile drawer.
+      if (isMobile()) {
+        // Any tablet/desktop state must become a fully labelled mobile drawer.
         sidebar.classList.remove('collapsed', 'expanded');
       }
       if (!isMobile() && wasMobile) {

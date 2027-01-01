@@ -41,7 +41,7 @@ body.modal-open > .footer { z-index: 0; }
 .faculty-page.workspace-page .stat-card .card-body { flex-direction: column; align-items: flex-start; gap: .5rem; }
 
 @media (min-width: 768px) and (max-width: 1023.98px) {
-  .sidebar:not(.expanded) ~ .main-content:has(.workspace-page) { margin-left: var(--sidebar-collapsed-width); }
+  .main-content:has(.workspace-page) { margin-left: 0; width: 100%; }
 }
 @media (min-width: 768px) and (max-width: 1199.98px) {
   .workspace-page #studentFilterForm > :is(.col-md-4, .col-md-2),

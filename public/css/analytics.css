@@ -127,7 +127,7 @@
   .analytics-page .progress-summary-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 @media (min-width: 768px) and (max-width: 1023.98px) {
-  .sidebar:not(.expanded) ~ .main-content:has(.analytics-page) { margin-left: var(--sidebar-collapsed-width); }
+  .main-content:has(.analytics-page) { margin-left: 0; width: 100%; }
 }
 @media (max-width: 1199.98px) {
   .analytics-page .analytics-chart-grid { grid-template-columns: minmax(0, 1fr); }
