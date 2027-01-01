@@ -1,6 +1,6 @@
 # Settings First Release
 
-Implemented on 13 October 2026; account/access documentation reviewed on 29 October 2026. Academic policy and academic data are unchanged.
+Implemented on 13 October 2026; account/access documentation reviewed on 1 January 2027. Academic policy and academic data are unchanged.
 No database reset or seed was executed.
 
 Settings success feedback appears at the top right below the navbar and dismisses

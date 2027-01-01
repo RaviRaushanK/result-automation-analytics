@@ -1,6 +1,6 @@
 # Configuration
 
-Environment template reviewed on 30 October 2026. See [Setup](../README.md#setup) before first use.
+Environment template reviewed on 1 January 2027. See [Setup](../README.md#setup) before first use.
 
 ## Files and Loading
 
@@ -43,7 +43,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ## Invitation Email and Email Verification
 
-Account configuration reviewed on 30 October 2026:
+Account configuration reviewed on 1 January 2027:
 
 | Variable | Meaning |
 | --- | --- |

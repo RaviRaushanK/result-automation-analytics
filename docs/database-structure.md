@@ -1,5 +1,9 @@
 # Database Structure
 
+This is the schema reference. The current product and data-integrity contract is
+summarized in the [Current System Guide](current-system-guide.md); migrations
+and Sequelize models remain authoritative for deployed structure.
+
 ## Faculty account extension (29 October 2026)
 
 Migration `20261029100000-faculty-account-access.js` extends the login role enum
@@ -54,7 +58,7 @@ and `effective_result`. Only approved effective events participate, with latest
 event number resolving duplicates. Missing components fall back to the original
 SubjectResult. Parent GPA columns stay stored original values, not effective GPA.
 
-Reviewed on 17 October 2026 against Sequelize models and migration sources.
+Reviewed on 1 January 2027 against Sequelize models and migration sources.
 This reference does not assert that a particular deployed database has applied
 every migration. Run migration status checks before deployment.
 

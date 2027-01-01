@@ -1,7 +1,8 @@
 # Student Result Automation and Analytics System (SRAAS)
 
-Account access and navigation documentation reviewed on 30 October 2026.
-Academic feature documentation was last reviewed on 26 October 2026.
+Current product documentation reviewed on 1 January 2027.
+Historical audit reports retain their original review dates and verification
+snapshots.
 
 An Express, EJS, Sequelize and MySQL application for managing MCA students and
 academic sessions, importing result/revaluation cards, exploring academic
@@ -394,10 +395,12 @@ Optional database checks are opt-in using `REPORTS_DB_TEST=1` and
 it writes screenshots/PDFs to an OS temporary directory. Some test modules load
 database configuration even when integration checks are skipped.
 
-The 30 October 2026 default-suite run passed 960 tests with no failures;
-15 optional checks were skipped. Stale demo assertions and rendering
-fixtures were updated to current contracts. No demo reset or migration was run.
-Optional persisted-database/provider checks require their own explicit setup.
+The latest completed default-suite run on 1 January 2027 passed **986 of 1001
+tests**, with **0 failures** and **15 optional checks skipped**. Optional
+persisted-database/provider checks require their own explicit setup. See the
+[Current System Guide](docs/current-system-guide.md) for the active product
+contract and the [Implementation Status](docs/implementation-status.md) for
+dated verification history.
 
 Current verification notes are maintained in
 [Implementation Status](docs/implementation-status.md).
@@ -424,6 +427,7 @@ Current verification notes are maintained in
 
 ## Documentation
 
+- [Current System Guide](docs/current-system-guide.md)
 - [Configuration](config/README.md)
 - [Initialization](init/README.md)
 - [Project Structure](docs/project-structure.md)

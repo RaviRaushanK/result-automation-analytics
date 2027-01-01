@@ -25,7 +25,7 @@ Stored original SGPA/CGPA are unchanged by revaluation. Displaying historical GP
 
 Overview, Students and Toppers qualify GPA as stored values. Subject Analysis counts subject-result attempts; Semester Analysis counts result attempts, not distinct students. Failed Students remains a recorded subject-failure view. Revaluation Analysis retains separate raw event-pipeline and approved-effective outcome semantics.
 
-Progress keeps the internal `unknown` category and exposes it as **Not determined**. It never means PASS, FAIL or confirmed uncleared work. Completion cannot be determined from the available verified academic history. Missing results, unverified rosters and ambiguous histories can contribute to this category.
+Progress keeps the internal `unknown` category and exposes it as **Not determined**. It never means PASS, FAIL or confirmed uncleared work. Completion cannot be determined from the available verified academic history. Missing results, unverified Required Courses and ambiguous histories can contribute to this category.
 
 The batch-wide completion summary and semester trends have different populations: each trend bar includes recorded participants for that semester through the selected scope. The clearance-rate denominator continues to exclude undetermined completion and students without verified backlog. **Calculation details** shows eligibility and counts; **Chart data** retains accessible category counts and a readable chart fallback.
 

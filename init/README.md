@@ -1,6 +1,6 @@
 # Database Initialization
 
-Reviewed on 17 October 2026.
+Reviewed on 1 January 2027.
 
 Initialization inserts baseline configuration and development access after the
 schema exists. It is separate from demo seeding and does not run automatically

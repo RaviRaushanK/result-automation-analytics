@@ -1,6 +1,6 @@
 # Faculty Access and Account Lifecycle
 
-Status-management controls reviewed on 30 October 2026 against current routes,
+Status-management controls reviewed on 1 January 2027 against current routes,
 middleware, models and views.
 
 ## Registration

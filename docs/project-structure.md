@@ -1,6 +1,7 @@
 # Project Structure
 
-Account/navigation paths reviewed on 29 October 2026; report paths on 26 October 2026. Paths below describe the repository.
+Account/navigation paths reviewed on 1 January 2027. Paths below describe the
+repository; dated audit reports retain their original review dates.
 
 ~~~text
 .
@@ -49,7 +50,7 @@ in the current Git tree.
 | Extraction | `services/documentExtractor.js`, `vlmExtractor.js`, `aiProviders.js`, `pageRenderer.js` |
 | Original result workflow | `controllers/resultController.js`, `routes/resultRoutes.js`, `services/resultHistoryService.js` |
 | Revaluation | `revaluationController.js`, `revaluationExtractor.js`, `revaluationValidator.js`, `revaluationPersistence.js` |
-| Course identity/roster | `academicCoursesController.js`, `academicCourseService.js`, `academicRepository.js` |
+| Course identity/Required Courses | `academicCoursesController.js`, `academicCourseService.js`, `academicRepository.js` |
 | Academic meaning | `academicPolicy.js`, `academicOutcomeService.js`, `progressAnalyticsService.js` |
 | Students directory | `studentController.js`, `studentDirectoryService.js`, `studentDirectoryRepository.js` |
 | Reports | `reportsController.js`, `reportsService.js`, `reportsRepository.js`, `revaluationOverlay.js`, `subjectOutcome.js` |
@@ -74,7 +75,7 @@ History-based completion stays in `academicOutcomeService.js`.
 explanations. `scripts/verify-report-mode-semantics.js` checks an explicitly
 selected live record read-only. See [report audit](report-mode-semantics.md).
 
-## Current account and Faculty behavior (29 October 2026)
+## Current account and Faculty behavior (1 January 2027)
 
 Faculty-only registration binds an administrator-selected faculty record and
 invitation email, checks its faculty code, then activates after email verification.

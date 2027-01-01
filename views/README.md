@@ -1,7 +1,8 @@
 # Views
 
-Account views and Faculty navigation reviewed on 29 October 2026. Other feature views last
-reviewed on 17 October 2026; report/revaluation notes updated on 26 October 2026.
+Account views and Faculty navigation reviewed on 1 January 2027. Other feature
+views are described in the current system guide; dated report/revaluation notes
+remain historical.
 Templates use EJS and `express-ejs-layouts`.
 
 ## Current Pages
@@ -21,7 +22,7 @@ Templates use EJS and `express-ejs-layouts`.
 | `exam-sessions/` | examination session management |
 | `settings/` | account, security, appearance, institution, policy and system sections |
 | `students/` | student directory and reusable row partial |
-| `subjects/` | examination-subject list/dialogs, roster/edit view and shared tabs |
+| `subjects/` | examination-subject list/dialogs, Required Courses edit view and shared tabs |
 
 There are no Chat Assistant, standalone department, separate Student Search, or
 standalone batch-sessions pages. Settings uses the existing password partial;
@@ -86,7 +87,7 @@ after a successful change. It does not delete historical assignments or reports.
 **Subjects:** `subjects/index.ejs` contains the examination configuration dialogs.
 `subjects/courses.ejs` renders the integrated Required Courses/read-only or edit
 state. Verified rows remain read-only until explicit Edit Required Courses.
-The subject-created roster reminder is anchored below Create Subject; other
+The subject-created Required Courses reminder is anchored below Create Subject; other
 subject notifications retain their existing fixed container and timing.
 
 **Original results:** Review & Edit presents the original PDF/image alongside
@@ -98,7 +99,7 @@ layouts keep forms/actions reachable and wide tables horizontally scrollable.
 evidence, extracted rows, decisions and Validate share that review. Pending is
 retained for failed extraction/retry; old extraction/approval URLs resume the
 canonical flow rather than requiring unnecessary extra screens.
-The subject table retains roster order. Extracted subjects are review targets;
+The subject table retains Required Courses order. Extracted subjects are review targets;
 optional non-detected rows default to Reject, have disabled mark fields, and do
 not create missing-subject warnings. Acceptance enables entry and a required
 manual-confirmation checkbox. Internal starts from the stored original result.

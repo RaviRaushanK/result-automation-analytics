@@ -1,7 +1,9 @@
 # Academic Result Semantics
 
 Report semantics updated on 26 October 2026; earlier academic-policy sections
-retain their dated verification. Source services and applied migrations remain authoritative.
+retain their dated verification. Source services and applied migrations remain
+authoritative. Current product behavior is consolidated in the [Current System
+Guide](current-system-guide.md).
 
 ## Report mode contract (26 October 2026)
 

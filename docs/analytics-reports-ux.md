@@ -1,8 +1,9 @@
 # Analytics and Reports UX Update
 
-Reviewed on 17 October 2026. Sections describe implemented behavior; browser-run
+Reviewed on 1 January 2027. Sections describe implemented behavior; browser-run
 observations are historical unless explicitly dated. Current suite status is in
-[Implementation Status](implementation-status.md).
+[Implementation Status](implementation-status.md), and the consolidated active
+product contract is in [Current System Guide](current-system-guide.md).
 
 ## Routes and Navigation
 
@@ -43,7 +44,7 @@ Original/Effective result basis. The default period is the latest recorded
 semester, falling back to the first configured active semester. Period choices
 come from active academic courses and recorded semesters. Academic year grouping
 comes from `academicPolicy.academicYearGroups`, also used by the Progress report.
-There is no department or examination-session filter: course clearance needs the
+There is no department or examination-session filter: Required Courses clearance needs the
 entire cross-session history. There is no Analytics CSV/PDF export.
 
 | KPI | Definition |

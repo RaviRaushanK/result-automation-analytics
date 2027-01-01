@@ -1,6 +1,6 @@
 # Entity Relationships
 
-Account relationships reviewed on 29 October 2026. This logical diagram follows current domain models;
+Account relationships reviewed on 1 January 2027. This logical diagram follows current domain models;
 installed foreign-key actions and migration status must be checked separately.
 
 ~~~mermaid

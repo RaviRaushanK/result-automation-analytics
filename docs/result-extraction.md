@@ -1,7 +1,7 @@
 # Extraction and Upload Workflows
 
-Base workflow reviewed on 17 October 2026; manual revaluation review updated
-on 26 October 2026. This is the current workflow reference, not a
+Base workflow reviewed on 1 January 2027; manual revaluation review remains
+historical where explicitly dated. This is the current workflow reference, not a
 guarantee of OCR accuracy or a report that every external model is always available.
 
 ## Supported Input
@@ -39,7 +39,7 @@ bound to the original identity evidence, raw-text hash, document reference where
 available, registered target, actor and time. Original OCR claims are not replaced.
 The UI uses MANUALLY CORRECTED rather than automatic MATCH. Only the corresponding
 single-document OCR/AI identity disagreement is resolved; multiple-student page
-conflicts, marks/subject conflicts, semester/period contradictions and roster rules
+conflicts, marks/subject conflicts, semester/period contradictions and Required Courses rules
 remain blocked. Missing-field acknowledgments retain their existing behavior when
 no explicit identity correction is submitted.
 
@@ -122,7 +122,7 @@ Only displayed missing-document acknowledgments and mixed-scope confirmations
 are required. Checkbox feedback appears after a validation attempt and clears
 when corrected. Backlog subjects may remain completely blank; attempted subjects
 require both marks and at least one subject must be attempted. The frontend does
-not impose an attempt maximum or override registration, mismatch, roster or
+not impose an attempt maximum or override registration, mismatch, Required Courses or
 final-import checks on the server.
 
 Mixed-semester cards remain separate uploads per academic semester/attempt. A
@@ -149,7 +149,7 @@ classifies known intermediate-stage messages as recovered information only when
 all selected subjects have found-on-card evidence, high confidence, valid complete
 component marks within configured limits, and no conflicts, excluded rows,
 identity mismatches, missing identity fields, or other warnings. It rechecks the
-current configured subject roster. Partial retakes additionally require recorded
+current configured Required Courses. Partial retakes additionally require recorded
 source coverage; a legacy retake draft cannot assume complete coverage.
 
 Recovered information appears under a collapsed **Extraction details** section,
@@ -191,7 +191,7 @@ and the source-bound Validate action described above.
 ### Optional manual subjects (26 October 2026)
 
 The revaluation table keeps the usual subject-code order. Extracted subjects
-start in scope. Roster subjects not detected on the card remain optional rows,
+start in scope. Required Courses not detected on the card remain optional rows,
 default to Reject, and contribute no missing-subject warning or verification count.
 Their Internal and revised External inputs are disabled until Accept is selected.
 Internal starts from the selected original SubjectResult in the database.
@@ -254,7 +254,7 @@ or persistence changes.
 3. **Local path:** without AI configuration, or when dispatch fails, the shared
    extractor uses native PDF text/local Tesseract. Scanned PDFs are rasterized
    before OCR rather than passed directly to `sharp` as PDFs.
-4. **Missing-row recovery:** if there is no usable exact-roster-matched row,
+4. **Missing-row recovery:** if there is no usable row matching the Required Courses set,
    sparse OCR requests nested word coordinates. If still necessary, focused
    row crops retry at most six detected anchors per page.
 
@@ -269,17 +269,17 @@ length above 50 characters are not sufficient.
 
 Meaningful text of any page count stays on `pdfjs-text` without rasterization,
 AI or sparse recovery. Confidence, missing result letters, inconsistent marks,
-duplicate codes, identity problems and incomplete required-roster coverage remain
+duplicate codes, identity problems and incomplete Required Courses coverage remain
 in the unchanged parser/review/validation flow. The strict `hasCompleteTextRows`
 helper remains in use for authoritative printed-result evidence recovery; it is
 not the admission gate. Blank later pages do not prevent text admission.
 
 Subject scope is checked separately by exact detected code membership. If none
-of the detected subject codes match the supplied candidate roster, the code is
+of the detected subject codes match the supplied Required Courses set, the code is
 `PDF_SUBJECT_SCOPE_MISMATCH`, displayed as **Check the selected exam session**.
 It identifies the missing/mismatched subject scope and directs the
 administrator to check semester, period, exam type or the original revaluation
-result. This does not waive any roster requirement or automatically select a
+result. This does not waive any Required Courses requirement or automatically select a
 different session. Original upload selections are preserved when returning to
 the upload page. Partial overlap stays on the text path; missing required rows
 are handled by the existing review and validation requirements.
@@ -332,7 +332,7 @@ identity/marks with another student's payload.
 Mark parsing accepts bounded integer values, including zero. It does not turn
 `-5`, `1.5`, `20/50` or `abc20` into plausible different marks. High model
 confidence alone cannot mark an incomplete row validated. Backend subject limits,
-roster requirements and workflow validation still apply.
+Required Courses requirements and workflow validation still apply.
 
 Hybrid payloads record `stages.ocr`, `stages.vision`, and `stages.llm`; recovered
 payloads also record `stages.recovery`. Per-page statuses and overall

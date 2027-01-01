@@ -1,9 +1,10 @@
 # Implementation Status
 
-Current account/navigation summary reviewed on 30 October 2026; academic workflow
-summary reviewed on 26 October 2026. Dated verification
-sections below remain historical snapshots, not a claim
-that all production acceptance, deployment-security or external-service work is complete.
+Current implementation summary reviewed on 1 January 2027. Dated verification
+sections below remain historical snapshots, not a claim that all production
+acceptance, deployment-security or external-service work is complete. See the
+[Current System Guide](current-system-guide.md) for the consolidated active
+product contract.
 
 ## Implemented
 
@@ -39,6 +40,14 @@ that all production acceptance, deployment-security or external-service work is 
   CSRF-protected Settings writes and read-only academic/system information.
 - Responsive workspace/result-management layouts and persisted-success celebration
   shared by original imports and successful revaluation outcomes.
+- SRAAS branding with a shared academic analytics logo, favicon and consistent
+  full product name across workspace, public and authentication pages.
+- Dashboard dropdown filters refresh analytics in place through APIs instead of
+  performing a full browser reload.
+- Subject Analysis chart tooltips use exact horizontal-bar hit testing, and
+  grade distribution legends expose each grade's color.
+- Progress / Backlog Trends uses four summary cards per wide row and narrower
+  stacked Semester Completion Trends bars for clearer comparison.
 - Upload directories tracked only through four `.gitkeep` files; runtime
   uploaded files excluded from Git.
 
@@ -52,7 +61,7 @@ that all production acceptance, deployment-security or external-service work is 
 - Backlog remains a separate attempt. Completion uses valid history;
   historical failed attempts are not erased by a later pass.
 - Reports retain Generated at and at most two short, report-specific notes.
-- Revaluation review keeps roster order and optional manual rows. Non-detected
+- Revaluation review keeps Required Courses order and optional manual rows. Non-detected
   rows default to Reject and require acceptance and manual confirmation before
   they can become approval targets.
 - Original result duplicate/history checks run at Validate, preview and final
@@ -84,6 +93,13 @@ Subject-created feedback is anchored below Create Subject. Its message, dismissa
 timing and unrelated fixed notifications are unchanged.
 
 ## Verification Snapshot
+
+### Current default suite - 1 January 2027
+
+The completed default suite reported **1001 tests, 986 passed, 0 failed and 15
+optional checks skipped**. This result was produced with `node --test`; optional
+database/provider checks were not enabled. Syntax checks and `git diff --check`
+also passed for the latest UI/documentation work.
 
 ### Styled account access denial - 30 October 2026
 

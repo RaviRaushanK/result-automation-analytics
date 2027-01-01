@@ -1,6 +1,6 @@
 # Academic Form Defaults
 
-Reviewed on 17 October 2026. Verification totals in older change reports are
+Reviewed on 1 January 2027. Verification totals in older change reports are
 historical; see [Implementation Status](implementation-status.md) for the latest run.
 
 ## Batch and department selection
@@ -44,7 +44,7 @@ The Batch selector defaults to the same latest-cohort ordering as the other acad
 
 Updates retain the stable academic course ID instead of creating or resolving a replacement course. Explicit definition edits apply transactionally to that course and its linked examination offerings, with a scope notice in confirmation. Subject code/name corrections and unchanged saves are allowed with existing results. Credits, type and marking-limit changes require no existing course results; these changes also clear required-course review. Duplicate course/offering codes and cross-batch/semester links remain protected. Existing marks, grades and result snapshots are not rewritten. Zero-credit/zero-internal and project subjects retain their values in the edit form.
 
-Subject creation retains the required-course review reminder and its 4.5-second dismissal.
+Subject creation retains the Required Courses review reminder and its 4.5-second dismissal.
 The reminder now appears below Create Subject; other fixed subject alerts keep
 their existing position. Both original and revaluation review use configured
 component maxima, including a valid external maximum of zero.

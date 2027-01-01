@@ -1,6 +1,6 @@
 # Students Search and Lookup
 
-Implemented on 14 October 2026; authorization documentation reviewed on 29 October 2026. The existing `/students` page remains the only
+Implemented on 14 October 2026; authorization documentation reviewed on 1 January 2027. The existing `/students` page remains the only
 administrative student directory. No new lookup or results page was created.
 No database migration, seed, reset, or academic-record update was performed.
 

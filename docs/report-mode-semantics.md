@@ -1,7 +1,8 @@
 # Report mode audit
 
 Audited 26 October 2026. All changes are read-only report projections; no
-academic rows, passing rules, stored GPA or schema are changed.
+academic rows, passing rules, stored GPA or schema are changed. For the active
+cross-cutting product contract, see [Current System Guide](current-system-guide.md).
 
 ## Definitions
 

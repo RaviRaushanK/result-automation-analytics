@@ -1,6 +1,6 @@
 # Academic Demo Dataset
 
-Reviewed on 17 October 2026 against `academic/data.js`, `persist.js`,
+Reviewed on 1 January 2027 against `academic/data.js`, `persist.js`,
 `safety.js`, `verify.js` and the root npm commands.
 
 **Use only a disposable local development/test database.** This is a destructive
