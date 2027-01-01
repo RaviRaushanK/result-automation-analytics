@@ -493,6 +493,44 @@ function display(key, value) {
   return String(value);
 }
 
+function resultAnalysisChartImage(report) {
+  if (report?.type !== 'result-analysis' || !report.chart?.labels?.length) return null;
+  const { createCanvas } = require('@napi-rs/canvas');
+  const labels = report.chart.labels.map(label => String(label ?? ''));
+  const values = report.chart.values.map(value => {
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.max(0, Math.min(100, number)) : 0;
+  });
+  const width = Math.max(1400, Math.min(2400, labels.length * 70 + 180));
+  const height = 620;
+  const canvas = createCanvas(width, height);
+  const ctx = canvas.getContext('2d');
+  const left = 90, right = 35, top = 70, bottom = 155;
+  const plotWidth = width - left - right, plotHeight = height - top - bottom;
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = '#20242a'; ctx.font = 'bold 26px Arial'; ctx.fillText('Total Pass Percentage by Subject', left, 38);
+  ctx.strokeStyle = '#d9dee7'; ctx.lineWidth = 1; ctx.fillStyle = '#596273'; ctx.font = '16px Arial';
+  for (let tick = 0; tick <= 100; tick += 20) {
+    const y = top + plotHeight - (tick / 100) * plotHeight;
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(width - right, y); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(`${tick}%`, left - 12, y + 5);
+  }
+  ctx.strokeStyle = '#7b8794';
+  ctx.beginPath(); ctx.moveTo(left, top); ctx.lineTo(left, top + plotHeight); ctx.lineTo(width - right, top + plotHeight); ctx.stroke();
+  const slot = plotWidth / values.length, barWidth = Math.max(8, Math.min(70, slot * .62));
+  values.forEach((value, index) => {
+    const x = left + slot * index + (slot - barWidth) / 2;
+    const barHeight = (value / 100) * plotHeight, y = top + plotHeight - barHeight;
+    ctx.fillStyle = '#249c83'; ctx.fillRect(x, y, barWidth, barHeight);
+    ctx.fillStyle = '#20242a'; ctx.font = 'bold 14px Arial'; ctx.textAlign = 'center';
+    ctx.fillText(`${value.toFixed(2)}%`, x + barWidth / 2, Math.max(top + 16, y - 8));
+    ctx.save(); ctx.translate(x + barWidth / 2, top + plotHeight + 20); ctx.rotate(-Math.PI / 4);
+    ctx.font = '14px Arial'; ctx.fillText(labels[index], 0, 0); ctx.restore();
+  });
+  ctx.fillStyle = '#596273'; ctx.font = '14px Arial'; ctx.textAlign = 'left'; ctx.fillText('Pass Percentage', 12, top - 18);
+  return canvas.toBuffer('image/png');
+}
+
 function csvCell(value) {
   let text = String(value ?? '');
   // Spreadsheet formula protection applies to untrusted text, including names.
@@ -605,4 +643,4 @@ function* studentCsvLines(report) {
   if (!report.semesters.length) { yield []; yield ['No persisted results match the selected student and filters.']; }
 }
 
-module.exports = { TITLES, TYPES, normalize, getOptions, getReport, prepare, fullRows, display, csvCell, filename, contextLines, exportColumns, csvValue, csvReportCell, studentCsvLines };
+module.exports = { TITLES, TYPES, normalize, getOptions, getReport, prepare, fullRows, display, csvCell, filename, contextLines, exportColumns, csvValue, csvReportCell, studentCsvLines, resultAnalysisChartImage };

@@ -193,6 +193,13 @@ function xlsx(type) {
           writeCells([]);
           writeCells(['Chart Data', 'Subject Code', 'Pass Percentage %']);
           for (const row of report.rows) writeCells(['', row.subject_code, excelPercentage(row.total_pass_percentage)]);
+          const chartBuffer = service.resultAnalysisChartImage(report);
+          if (chartBuffer) {
+            writeCells([]);
+            writeCells(['Result Analysis Chart']);
+            const imageId = workbook.addImage({ buffer: chartBuffer, extension: 'png' });
+            sheet.addImage(imageId, { tl: { col: 0, row: sheet.rowCount + 1 }, ext: { width: 1100, height: 485 } });
+          }
         }
       } else {
         writeCells([...(numbered ? ['Sl. No.'] : []), ...columns.map(c => c.label)]);
