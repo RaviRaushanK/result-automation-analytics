@@ -29,6 +29,7 @@ const ATTEMPTS = ['all', 'latest'];
 
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 100;
+const GRADE_RANK = ['O', 'A+', 'A', 'B+', 'B', 'C', 'P', 'F'];
 
 // Numeric fields commonly returned by the repository as DB strings.
 const NUMERIC_FIELDS = new Set([
@@ -221,14 +222,10 @@ async function getOverview(filters) {
   ]);
 
   const subject = normalizeRow(summary.subject, NUMERIC_FIELDS) || {};
-  if (subject.attempted !== undefined) {
-    subject.passPercentage = calculatePercentage(subject.passed, subject.attempted);
-  }
-  let parent = normalizeRow(summary.parent, NUMERIC_FIELDS) || {};
-  if (normalized.mode === 'effective' && normalized.batch_id !== undefined) {
-    const rows = await analyticsRepository.getStudentAnalytics(normalized, {});
-    parent = aggregateEffectiveParent(await effectiveResultRows(normalized, rows));
-  }
+  subject.passPercentage = calculatePercentage(subject.passed, subject.subjectsAttempted);
+  // Overall result/GPA cards are deliberately stored parent values in both
+  // result views. Only subject performance and grades change with the view.
+  const parent = normalizeRow(summary.parent, NUMERIC_FIELDS) || {};
 
   const gradeDistribution = (grades || []).map((g) => ({
     grade: g.grade === null || g.grade === undefined ? 'Unknown' : g.grade,
@@ -238,6 +235,8 @@ async function getOverview(filters) {
   for (const g of gradeDistribution) {
     g.percentage = calculatePercentage(g.count, totalGrades);
   }
+  gradeDistribution.sort(sortGrades);
+  parent.resultPassPercentage = calculatePercentage(parent.resultPassCount, parent.resultTotal);
 
   return {
     filters: normalized,
@@ -249,6 +248,16 @@ async function getOverview(filters) {
       ? { effectiveIntegrity: { anomalies: summary.effectiveAnomalies } }
       : {})
   };
+}
+
+function gradeRank(grade) {
+  const index = GRADE_RANK.indexOf(String(grade));
+  return index === -1 ? GRADE_RANK.length : index;
+}
+
+function sortGrades(a, b) {
+  const rank = gradeRank(a.grade) - gradeRank(b.grade);
+  return rank || String(a.grade).localeCompare(String(b.grade));
 }
 
 /**
@@ -425,6 +434,7 @@ async function getGradeDistribution(filters) {
   for (const g of data) {
     g.percentage = calculatePercentage(g.count, total);
   }
+  data.sort(sortGrades);
 
   return { filters: normalized, mode: normalized.mode, data };
 }

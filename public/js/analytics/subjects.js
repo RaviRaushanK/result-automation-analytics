@@ -133,14 +133,20 @@
     try {
       var json = await fetchJSON('/analytics/api/grade-distribution' + qs(params));
       var rows = json.data || [];
+      var gradeLabels = rows.map(function (row) { return api.gradeLabel(row.grade); });
+      var gradeColors = ['blue', 'green', 'amber', 'red', 'purple', 'teal', 'orange', 'emerald'];
       api.render('subjects-grade-chart', {
         type: 'bar',
-        labels: rows.map(function (row) { return api.gradeLabel(row.grade); }),
+        labels: gradeLabels,
         datasets: [{
           label: 'Subject grades',
           palette: true,
+          colors: gradeLabels.map(function (_, index) { return gradeColors[index % gradeColors.length]; }),
           data: rows.map(function (row) { return row.count; })
         }],
+        legendItems: gradeLabels.map(function (label, index) {
+          return { label: label, color: gradeColors[index % gradeColors.length], index: index };
+        }),
         decimals: 0,
         emptyMessage: 'No grade data found for the current filters.',
         scroll: false
@@ -170,6 +176,9 @@
       horizontal: true,
       labels: byPass.map(function (row) { return row.subjectCode || row.subjectName || ''; }),
       datasets: [{ label: 'Pass %', color: 'green', data: byPass.map(function (row) { return row.passPercentage; }) }],
+      interaction: { mode: 'nearest', intersect: true },
+      tooltipMode: 'nearest',
+      tooltipIntersect: true,
       suffix: '%',
       decimals: 1,
       emptyMessage: 'No subject pass percentages for the current filters.'

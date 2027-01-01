@@ -32,6 +32,10 @@
   const cardPassed = document.querySelector('[data-metric="passed"] .stat-value');
   const cardFailed = document.querySelector('[data-metric="failed"] .stat-value');
   const cardAvgMarks = document.querySelector('[data-metric="avg-marks"] .stat-value');
+  const studentsSubtext = document.getElementById('analytics-students-subtext');
+  const subjectsSubtext = document.getElementById('analytics-subjects-subtext');
+  const overallSubtext = document.getElementById('analytics-overall-subtext');
+  const performanceSubtitle = document.getElementById('performance-summary-subtitle');
 
   // Summary cards: stored parent-result metrics
   const cardResultPass = document.querySelector('[data-metric="result-pass-count"] .stat-value');
@@ -56,6 +60,15 @@
   }
 
   function fmtInt(n) { return fmt(n, 0); }
+
+  function percent(count, total) {
+    count = Number(count); total = Number(total);
+    return Number.isFinite(count) && Number.isFinite(total) && total > 0 ? (count / total) * 100 : null;
+  }
+
+  function fmtPercent(value) {
+    return value == null || !Number.isFinite(Number(value)) ? '—' : Number(value).toFixed(2) + '%';
+  }
 
   function getTheme() {
     return document.documentElement.getAttribute('data-theme') || 'light';
@@ -89,15 +102,19 @@
                  cardResultPass, cardResultFail, cardAvgSgpa, cardAvgCgpa];
     cards.forEach(function (c) { if (c) c.textContent = '—'; });
     if (emptyState) emptyState.classList.add('d-none');
-    if (gradeDistChartEl) gradeDistChartEl.classList.add('d-none');
-    if (perfSummaryChartEl) perfSummaryChartEl.classList.add('d-none');
+    if (studentsSubtext) studentsSubtext.textContent = '— result attempts';
+    if (subjectsSubtext) subjectsSubtext.textContent = '— passed · — failed';
+    if (overallSubtext) overallSubtext.textContent = '— passed · — failed (of —)';
+    if (performanceSubtitle) performanceSubtitle.textContent = 'Subject pass rate: — · Overall pass rate: —';
+    if (gradeDistChartEl) gradeDistChartEl.classList.remove('d-none');
+    if (perfSummaryChartEl) perfSummaryChartEl.classList.remove('d-none');
   }
 
   function showEmpty(show) {
     if (!emptyState) return;
     emptyState.classList.toggle('d-none', !show);
-    if (gradeDistChartEl) gradeDistChartEl.classList.toggle('d-none', show);
-    if (perfSummaryChartEl) perfSummaryChartEl.classList.toggle('d-none', show);
+    if (gradeDistChartEl) gradeDistChartEl.classList.remove('d-none');
+    if (perfSummaryChartEl) perfSummaryChartEl.classList.remove('d-none');
   }
 
   function showPlaceholder(el, msg) {
@@ -117,11 +134,9 @@
     var gpaNote = typeof document !== 'undefined' ? document.getElementById('analytics-gpa-note') : null;
     var sgpaLabel = typeof document !== 'undefined' ? document.getElementById('analytics-avg-sgpa-label') : null;
     var cgpaLabel = typeof document !== 'undefined' ? document.getElementById('analytics-avg-cgpa-label') : null;
-    if (sgpaLabel) sgpaLabel.textContent = mode === 'effective' ? 'Average effective SGPA' : 'Average stored SGPA';
-    if (cgpaLabel) cgpaLabel.textContent = mode === 'effective' ? 'Average effective CGPA' : 'Average stored CGPA';
-    if (gpaNote) gpaNote.textContent = mode === 'effective'
-      ? 'Effective Result: marks, status, SGPA and CGPA reflect approved revaluations and cleared backlog attempts where applicable.'
-      : 'Overall results and GPA are saved values, unchanged by revaluation.';
+    if (sgpaLabel) sgpaLabel.textContent = 'Average Stored SGPA';
+    if (cgpaLabel) cgpaLabel.textContent = 'Average Stored CGPA';
+    if (gpaNote) gpaNote.textContent = 'Overall results and GPA are saved values, unchanged by revaluation.';
   }
 
   // ---------- Charts (Chart.js 4.4.1, loaded by the Overview view) ----------
@@ -188,7 +203,12 @@
     if (!host) return;
     gradeDistChart = destroyChart(gradeDistChart);
     host.textContent = '';
-    var buckets = (rows || []).filter(function (g) { return g && g.count != null; });
+    var order = ['O', 'A+', 'A', 'B+', 'B', 'C', 'P', 'F'];
+    var buckets = (rows || []).filter(function (g) { return g && g.count != null; }).slice().sort(function (a, b) {
+      var ai = order.indexOf(gradeLabel(a.grade)), bi = order.indexOf(gradeLabel(b.grade));
+      ai = ai < 0 ? order.length : ai; bi = bi < 0 ? order.length : bi;
+      return ai - bi || gradeLabel(a.grade).localeCompare(gradeLabel(b.grade));
+    });
     var summary = (rows || []).map(function (g) {
       return gradeLabel(g.grade) + ': ' + fmtInt(g.count) + ' (' + fmt(g.percentage, 2) + '%)';
     }).join(' • ');
@@ -196,10 +216,19 @@
       showPlaceholder(host, summary || 'No grade data in this scope.');
       return;
     }
-    var colors = chartColors(buckets.length);
+    var passing = ['#2563eb', '#0f766e', '#15803d', '#22c55e', '#14b8a6', '#0891b2', '#64748b'];
+    var colors = buckets.map(function (bucket, index) {
+      var grade = gradeLabel(bucket.grade), color = grade === 'F' ? '#dc2626' : grade === 'Unknown' ? '#94a3b8' : passing[index % passing.length];
+      return { bg: color, border: color };
+    });
     sizeChartHost(host);
     var canvas = document.createElement('canvas');
     host.appendChild(canvas);
+    var countLabels = { id: 'analyticsGradeCounts', afterDatasetsDraw: function (instance) {
+      var ctx = instance.ctx; ctx.save(); ctx.fillStyle = textColor(); ctx.font = '600 12px Arial'; ctx.textAlign = 'center';
+      instance.getDatasetMeta(0).data.forEach(function (bar, index) { ctx.fillText(fmtInt(buckets[index].count), bar.x, Math.max(instance.chartArea.top + 14, bar.y - 6)); });
+      ctx.restore();
+    } };
     gradeDistChart = new Chart(canvas, {
       type: 'bar',
       data: {
@@ -220,8 +249,10 @@
             return bucket.percentage == null ? '' : fmt(bucket.percentage, 2) + '%';
           }
         };
+        options.scales.y.suggestedMax = Math.max.apply(null, buckets.map(function (g) { return Number(g.count) || 0; })) * 1.18 || 1;
         return options;
-      })()
+      })(),
+      plugins: [countLabels]
     });
   }
 
@@ -230,23 +261,25 @@
    * mode-aware subject outcomes next to the stored result-header counts. No ranking,
    * scoring or performance policy is applied.
    */
-  function renderPerformanceSummary(subject, parent, passRate) {
+  function renderPerformanceSummary(subject, parent) {
     var host = perfSummaryChartEl;
     if (!host) return;
     perfSummaryChart = destroyChart(perfSummaryChart);
     host.textContent = '';
     var labels = ['Subject results', 'Saved overall results'];
-    var passed = [Number(subject.passed) || 0, Number(parent.resultPassCount) || 0];
-    var failed = [Number(subject.failed) || 0, Number(parent.resultFailCount) || 0];
-    var title = passRate == null ? '' : 'Subject pass rate: ' + fmt(passRate, 2) + '%';
+    var rawPassed = [Number(subject.passed) || 0, Number(parent.resultPassCount) || 0];
+    var rawFailed = [Number(subject.failed) || 0, Number(parent.resultFailCount) || 0];
+    var totals = [Number(subject.subjectsAttempted) || rawPassed[0] + rawFailed[0], Number(parent.resultTotal) || rawPassed[1] + rawFailed[1]];
+    var passed = rawPassed.map(function (value, index) { return percent(value, totals[index]) || 0; });
+    var failed = rawFailed.map(function (value, index) { return percent(value, totals[index]) || 0; });
+    var subjectRate = percent(rawPassed[0], totals[0]), overallRate = percent(rawPassed[1], totals[1]);
+    var title = 'Subject pass rate: ' + fmtPercent(subjectRate) + ' · Overall pass rate: ' + fmtPercent(overallRate);
+    if (performanceSubtitle) performanceSubtitle.textContent = title;
     var hasData = passed.some(function (v) { return v > 0; }) || failed.some(function (v) { return v > 0; });
     if (typeof Chart === 'undefined' || !hasData) {
       showPlaceholder(host, title || 'No performance data in this scope.');
       return;
     }
-    var colors = chartColors(4);
-    var passColor = colors[1];
-    var failColor = colors[3];
     sizeChartHost(host);
     var canvas = document.createElement('canvas');
     host.appendChild(canvas);
@@ -255,11 +288,20 @@
       data: {
         labels: labels,
         datasets: [
-          { label: 'Passed', data: passed, backgroundColor: passColor.bg, borderColor: passColor.border, borderWidth: 1 },
-          { label: 'Failed', data: failed, backgroundColor: failColor.bg, borderColor: failColor.border, borderWidth: 1 }
+          { label: 'Passed', data: passed, rawCounts: rawPassed, backgroundColor: '#15803d', borderColor: '#166534', borderWidth: 1, categoryPercentage: 0.5, barPercentage: 1 },
+          { label: 'Failed', data: failed, rawCounts: rawFailed, backgroundColor: '#dc2626', borderColor: '#b91c1c', borderWidth: 1, categoryPercentage: 0.5, barPercentage: 1 }
         ]
       },
-      options: baseChartOptions(title)
+      options: (function () {
+        var options = baseChartOptions('');
+        options.scales.x.stacked = true; options.scales.y.stacked = true; options.scales.y.max = 100;
+        options.scales.y.ticks.callback = function (value) { return value + '%'; };
+        options.plugins.tooltip.callbacks = { label: function (context) {
+          var dataset = context.dataset, raw = dataset.rawCounts[context.dataIndex], total = totals[context.dataIndex];
+          return dataset.label + ': ' + fmtPercent(context.raw) + ' (' + raw + ' / ' + total + ')';
+        } };
+        return options;
+      })()
     });
   }
 
@@ -365,15 +407,16 @@
       var grades = responses[1] ? (responses[1].data || []) : [];
       var subject = json.subject || {};
       var parent = json.parent || {};
-      var subjectAttempted = Number(subject.subjectsAttempted);
+      var subjectAttempted = Number(subject.subjectsAttempted) || 0;
       // Presentation fallback: the summary payload returns `subjectsAttempted`
       // (the service derives passPercentage from `attempted`), so compute the
       // displayed rate locally when the service did not supply one.
-      var subjectPassRate = subject.passPercentage != null ? subject.passPercentage
-        : (subjectAttempted > 0 ? (Number(subject.passed) / subjectAttempted) * 100 : null);
+      var subjectPassRate = subjectAttempted > 0 ? percent(subject.passed, subjectAttempted) : null;
+      var overallTotal = Number(parent.resultTotal) || 0;
+      var overallPassRate = overallTotal > 0 ? percent(parent.resultPassCount, overallTotal) : null;
       [
         [cardStudents, subject.students, 0], [cardResults, subject.results, 0],
-        [cardSubjAtt, subject.subjectsAttempted, 0], [cardPassed, subject.passed, 0],
+        [cardSubjAtt, subject.subjectsAttempted, 0], [cardPassed, subjectPassRate, 2],
         [cardFailed, subject.failed, 0], [cardAvgMarks, subject.avgMarks, 2],
         [cardResultPass, parent.resultPassCount, 0], [cardResultFail, parent.resultFailCount, 0],
         [cardAvgSgpa, parent.avgSgpa, 2], [cardAvgCgpa, parent.avgCgpa, 2]
@@ -384,11 +427,17 @@
         entry[0].removeAttribute('aria-hidden');
         entry[0].classList.remove('analytics-value-placeholder');
       });
+      if (cardPassed) cardPassed.textContent = fmtPercent(subjectPassRate);
+      if (cardResultPass) cardResultPass.textContent = fmtPercent(overallPassRate);
+      if (studentsSubtext) studentsSubtext.textContent = fmtInt(subject.results) + ' result attempts';
+      if (subjectsSubtext) subjectsSubtext.textContent = fmtInt(subject.passed) + ' passed · ' + fmtInt(subject.failed) + ' failed';
+      if (overallSubtext) overallSubtext.textContent = fmtInt(parent.resultPassCount) + ' passed · ' + fmtInt(parent.resultFailCount) + ' failed (of ' + fmtInt(parent.resultTotal) + ')';
+      if (performanceSubtitle) performanceSubtitle.textContent = 'Subject pass rate: ' + fmtPercent(subjectPassRate) + ' · Overall pass rate: ' + fmtPercent(overallPassRate);
       updateModeBadge(json.mode === 'effective' ? 'effective' : 'original');
       showEmpty(!subjectAttempted && !Number(parent.resultTotal));
       renderGradeDistribution(grades);
-      renderPerformanceSummary(subject, parent, subjectPassRate);
-      lastChartData = { grades: grades, subject: subject, parent: parent, passRate: subjectPassRate };
+      renderPerformanceSummary(subject, parent);
+      lastChartData = { grades: grades, subject: subject, parent: parent };
     } catch (err) {
       if (request !== overviewRequest) return;
       showEmpty(false);
@@ -445,7 +494,7 @@
     new MutationObserver(function () {
       if (!lastChartData) return;
       renderGradeDistribution(lastChartData.grades);
-      renderPerformanceSummary(lastChartData.subject, lastChartData.parent, lastChartData.passRate);
+      renderPerformanceSummary(lastChartData.subject, lastChartData.parent);
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   }
   refreshDepends('all').then(loadOverview);

@@ -170,7 +170,27 @@
         legend: {
           display: spec.legend !== false,
           position: spec.legendPosition || (isDoughnut ? 'right' : 'bottom'),
-          labels: { color: ink, usePointStyle: true, boxWidth: 10, boxHeight: 10, padding: 14 }
+          labels: {
+            color: ink,
+            usePointStyle: true,
+            boxWidth: 10,
+            boxHeight: 10,
+            padding: 14,
+            generateLabels: spec.legendItems ? function () {
+              return spec.legendItems.map(function (item) {
+                var color = item.color ? accentHex(item.color) : item.color;
+                return {
+                  text: item.label,
+                  fillStyle: color,
+                  strokeStyle: color,
+                  lineWidth: 1,
+                  hidden: false,
+                  index: item.index
+                };
+              });
+            } : undefined
+          },
+          onClick: spec.legendItems ? function () {} : undefined
         },
         tooltip: {
           backgroundColor: surfaceColor(),
@@ -179,10 +199,13 @@
           borderColor: grid,
           borderWidth: 1,
           padding: 10,
+          mode: spec.tooltipMode || (spec.horizontal ? 'nearest' : undefined),
+          intersect: spec.tooltipIntersect == null ? !!spec.horizontal : spec.tooltipIntersect,
           callbacks: { label: tooltipLabel(spec) }
         }
       }
     };
+    if (spec.interaction) options.interaction = spec.interaction;
     if (spec.title) {
       options.plugins.title = { display: true, text: spec.title, color: ink, padding: { bottom: 8 } };
     }
@@ -243,6 +266,8 @@
         borderWidth: ds.borderWidth == null ? (isLine ? 2 : 1) : ds.borderWidth,
         yAxisID: ds.yAxis || 'y'
       };
+      if (ds.categoryPercentage != null) out.categoryPercentage = ds.categoryPercentage;
+      if (ds.barPercentage != null) out.barPercentage = ds.barPercentage;
       if (ds.type) out.type = ds.type;
       if (isDoughnut) {
         var segments = ds.colors
