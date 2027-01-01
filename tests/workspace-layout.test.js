@@ -21,7 +21,7 @@ for (const [name, [view, locals]] of Object.entries(pages)) {
       assert.match(html, /id="dashboardAttentionBody"/);
     }
     if (name === 'roster-verified') {
-      assert.match(html, /id="editRosterBtn"/);
+      assert.match(html, /id="editRequiredCoursesBtn"/);
       assert.doesNotMatch(html, /name="required_courses"/);
     }
     if (name === 'students') {

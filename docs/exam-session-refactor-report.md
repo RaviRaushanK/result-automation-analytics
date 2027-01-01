@@ -227,7 +227,7 @@ The isolated MySQL probe is opt-in in the complete run and was executed separate
 with `EXAM_SESSION_MIGRATION_TEST=1`; its temporary schema was removed afterward.
 The focused suite covers examination periods, deletion/identity/history protection,
 result history/persistence, exam types/backlog, conditional verification, revaluation
-integrity/duplicates, academic outcomes, Analytics, Reports, roster and faculty.
+integrity/duplicates, academic outcomes, Analytics, Reports, Required Courses and faculty.
 The DB suite covers Reports, academic outcomes, Analytics progress/failure/student
 search, report student search and student directory; settings DB writes roll back.
 Syntax checks for all existing tracked JavaScript plus new refactor modules/tests

@@ -21,8 +21,9 @@ function overviewResponse() {
     require(name) {
       if (name === '../services/examSessionParameters') return require('../services/examSessionParameters');
       if (name === '../public/js/exam-period') return require('../public/js/exam-period');
-      assert.equal(name, '../repositories/analyticsRepository');
-      return repository;
+      if (name === './academicOutcomeService') return { load: async () => ({}), resultOutcome: () => null };
+      if (name === '../repositories/analyticsRepository') return repository;
+      throw new Error(`Unexpected require: ${name}`);
     }
   });
   return module.exports.getOverview({ mode: 'effective' });
@@ -42,7 +43,9 @@ test('Analytics session options format structured ranges ahead of legacy month/y
     module, exports: module.exports, require(name) {
       if (name === '../services/examSessionParameters') return require('../services/examSessionParameters');
       if (name === '../public/js/exam-period') return require('../public/js/exam-period');
-      assert.equal(name, '../repositories/analyticsRepository'); return repository;
+      if (name === './academicOutcomeService') return { load: async () => ({}), resultOutcome: () => null };
+      if (name === '../repositories/analyticsRepository') return repository;
+      throw new Error(`Unexpected require: ${name}`);
     }
   });
   for (const mode of ['original', 'effective']) {

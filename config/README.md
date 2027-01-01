@@ -82,7 +82,7 @@ takes the same branch; it is not a strict force-AI/no-fallback mode. Complete
 meaningful embedded PDF result tables bypass AI even when rows need review.
 PDF uploads longer than three pages without meaningful result-table text are
 rejected before any raster/OCR/AI call. Admission is separate from strict marks,
-identity and required-roster validation. A candidate roster with no matching
+identity and required-course validation. A candidate set with no matching
 detected subject code produces a separate subject-scope error. This policy is independent
 of `VLM_MAX_PAGES`. Rasterized PDF limits still apply to admitted local sparse
 fallbacks. No OCR/VLM settings or provider retry behavior are changed by admission.

@@ -99,8 +99,8 @@ Public-page/account updates on 22 October 2026:
 - The standalone `test-smtp.js` diagnostic and its npm command were removed.
 
 - Reports has a center plus eight formal reports. Analytics has eight analysis pages.
-- Semester Roster is a tab under Subjects. `/subjects/courses` is a compatibility
-  entry; `/subjects/roster/edit` is the actual edit endpoint.
+- Required Courses is a tab under Subjects. `/subjects/courses` is a compatibility
+  entry; `/subjects/required-courses/edit` is the actual edit endpoint.
 - Student lookup is integrated into `/students`, not a separate search page.
 - Chat Assistant and a standalone department-management view are not present.
 - Settings contains account/security, appearance, branding and read-only information.

@@ -7,11 +7,11 @@ const adminMiddleware = require("../middlewares/adminMiddleware");
 const courses = require('../controllers/academicCoursesController');
 router.get('/courses', adminMiddleware, courses.redirectLegacy);
 router.post('/courses', adminMiddleware, courses.confirm);
-router.post('/roster', adminMiddleware, courses.confirm);
-router.get('/roster/edit', adminMiddleware, courses.edit);
+router.post('/required-courses', adminMiddleware, courses.confirm);
+router.get('/required-courses/edit', adminMiddleware, courses.edit);
 
 router.get('/', (req, res, next) => {
-  if (req.query.tab === 'roster') return adminMiddleware(req, res, () => courses.page(req, res, next));
+  if (req.query.tab === 'required-courses') return adminMiddleware(req, res, () => courses.page(req, res, next));
   return subjectController.all(req, res);
 });
 router.get("/session/:exam_session_id", subjectController.getBySession);

@@ -1,11 +1,11 @@
 (function () {
   'use strict';
-  const page = document.querySelector('[data-roster-page]');
+  const page = document.querySelector('[data-required-courses-page]');
   if (!page) return;
   const batches = JSON.parse(page.dataset.batches);
   const batch = document.getElementById('course-batch');
   const semester = document.getElementById('course-semester');
-  const load = document.getElementById('loadRosterBtn');
+  const load = document.getElementById('loadRequiredCoursesBtn');
   function changed() {
     document.getElementById('rosterContent').hidden = true;
     document.getElementById('rosterSelectionChanged').classList.remove('d-none');
@@ -44,7 +44,7 @@
   });
   function group(parent, title, inputs) {
     const heading = document.createElement('h6'); heading.textContent = title + ' (' + inputs.length + ')'; parent.appendChild(heading);
-    const list = document.createElement('ul'); list.className = 'roster-review-list';
+    const list = document.createElement('ul'); list.className = 'required-courses-review-list';
     for (const input of inputs) { const item = document.createElement('li'); item.textContent = input.dataset.courseLabel; list.appendChild(item); }
     if (!inputs.length) { const item = document.createElement('li'); item.textContent = 'None'; list.appendChild(item); }
     parent.appendChild(list);
@@ -62,8 +62,8 @@
     error.classList.add('d-none');
     const summary = document.getElementById('rosterReviewSummary'); summary.replaceChildren();
     group(summary, 'Required courses', choices.filter(input => input.checked));
-    group(summary, 'Added to required roster', choices.filter(input => input.checked && input.dataset.originalRequired === '0'));
-    group(summary, 'Removed from required roster', choices.filter(input => !input.checked && input.dataset.originalRequired === '1'));
+    group(summary, 'Added to required courses', choices.filter(input => input.checked && input.dataset.originalRequired === '0'));
+    group(summary, 'Removed from required courses', choices.filter(input => !input.checked && input.dataset.originalRequired === '1'));
     reviewedSelection = selection(); acknowledgement.checked = false; acknowledgement.disabled = false;
     document.getElementById('confirmRosterBtn').disabled = true;
     bootstrap.Modal.getOrCreateInstance(modal).show();

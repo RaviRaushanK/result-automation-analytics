@@ -16,7 +16,7 @@ function checkSemester(batch, semester) {
 }
 
 exports.redirectLegacy = (req, res) => {
-  const query = new URLSearchParams({ tab: 'roster' });
+  const query = new URLSearchParams({ tab: 'required-courses' });
   for (const key of ['batch_id', 'semester']) {
     if (req.query[key] !== undefined && req.query[key] !== '') {
       if (!positiveInteger(req.query[key])) return res.status(400).send('Select a valid batch and semester.');
@@ -43,9 +43,9 @@ exports.page = async (req, res, next, forceEdit = false) => {
     }
     const courses = selected.semester ? await AcademicCourse.findAll({ where: selected, order: [['subject_code', 'ASC']] }) : [];
     return res.render('subjects/courses', {
-      layout: 'layouts/main', title: 'Subjects Management - Semester Roster',
+      layout: 'layouts/main', title: 'Subjects Management - Required Courses',
       pageStyles: ['/css/dashboard.css', '/css/batches.css', '/css/subjects.css'],
-      breadcrumbItems: [{ href: '#', label: 'Academic Management' }, { href: '/subjects', label: 'Subjects' }, { label: 'Semester Roster' }],
+      breadcrumbItems: [{ href: '#', label: 'Academic Management' }, { href: '/subjects', label: 'Subjects' }, { label: 'Required Courses' }],
       batches, courses, selected, semesterLimit: count, canManageRoster: true,
       editingRoster: courses.length > 0 && (forceEdit || req.query.edit === '1' || courses.some(course => !Number(course.roster_verified))),
       saved: req.query.saved === '1'
@@ -58,7 +58,7 @@ exports.edit = (req, res, next) => exports.page(req, res, next, true);
 exports.confirm = async (req, res, next) => {
   try {
     const selected = scope(req.body);
-    if (req.body.confirm !== '1') return res.status(400).send('Explicit course-roster confirmation is required.');
+    if (req.body.confirm !== '1') return res.status(400).send('Explicit required-course confirmation is required.');
     const required = req.body.required_courses || [];
     const ids = (Array.isArray(required) ? required : [required]).map(value => ['string', 'number'].includes(typeof value) && /^[1-9]\d*$/.test(String(value)) && (typeof value === 'string' || Number.isSafeInteger(value)) ? String(value) : '');
     if (!ids.length || ids.some(id => !id) || new Set(ids).size !== ids.length) return res.status(400).send('Select the required semester courses.');
@@ -69,11 +69,11 @@ exports.confirm = async (req, res, next) => {
       const courses = await AcademicCourse.findAll({ where: selected, transaction, lock: transaction.LOCK.UPDATE });
       if (ids.some(id => !courses.some(course => String(course.course_id) === id))) throw invalid('A selected course does not belong to this batch and semester.');
       const changed = courses.some(course => Boolean(Number(course.is_required)) !== ids.includes(String(course.course_id)));
-      if (changed && await Result.count({ include: [{ model: ExamSession, required: true, where: selected }], transaction, lock: true })) throw Object.assign(new Error('Required courses cannot change after this semester has saved results. Keep its historical roster and configure curriculum changes in the appropriate new batch.'), { status: 409 });
+      if (changed && await Result.count({ include: [{ model: ExamSession, required: true, where: selected }], transaction, lock: true })) throw Object.assign(new Error('Required courses cannot change after this semester has saved results. Keep its historical required-course configuration and configure curriculum changes in the appropriate new batch.'), { status: 409 });
       const unmapped = await Subject.count({ where: { course_id: null }, include: [{ model: ExamSession, where: selected, required: true }], transaction });
       if (unmapped) throw Object.assign(new Error('Unmapped examination subjects must be reconciled before confirming this semester.'), { status: 409 });
       for (const course of courses) await course.update({ is_required: ids.includes(String(course.course_id)), roster_verified: true, reviewed_by: req.session.adminId, reviewed_at: new Date() }, { transaction });
     });
-    return res.redirect(`/subjects?tab=roster&batch_id=${selected.batch_id}&semester=${selected.semester}&saved=1`);
+    return res.redirect(`/subjects?tab=required-courses&batch_id=${selected.batch_id}&semester=${selected.semester}&saved=1`);
   } catch (error) { if (error.status) return res.status(error.status).send(error.message); next(error); }
 };

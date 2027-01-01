@@ -84,7 +84,7 @@ administrator-only registry/status APIs and refreshes active assignment choices
 after a successful change. It does not delete historical assignments or reports.
 
 **Subjects:** `subjects/index.ejs` contains the examination configuration dialogs.
-`subjects/courses.ejs` renders the integrated Semester Roster/read-only or edit
+`subjects/courses.ejs` renders the integrated Required Courses/read-only or edit
 state. Verified rows remain read-only until explicit Edit Required Courses.
 The subject-created roster reminder is anchored below Create Subject; other
 subject notifications retain their existing fixed container and timing.

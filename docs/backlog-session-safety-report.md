@@ -56,7 +56,7 @@ examination period: the administrator must still select the correct new session.
 Old drafts without excluded-subject metadata show the general scope notice.
 
 SGPA and CGPA formulas/policies were not changed. BACKLOG still stores SGPA NULL;
-REGULAR retains existing verified full-roster SGPA. Backlog persistence creates a
+REGULAR retains existing verified Required Courses SGPA. Backlog persistence creates a
 new Result and SubjectResult rows; the original REGULAR result remains unchanged.
 Revaluation production code and Analytics architecture were not modified.
 

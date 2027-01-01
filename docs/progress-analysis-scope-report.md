@@ -103,7 +103,7 @@ scope-level student rate.
 
 ## H. Unknown / insufficient evidence and attention
 
-Missing/unverified roster, missing original history, unsupported chronology or
+Missing/unverified Required Courses, missing original history, unsupported chronology or
 unresolved evidence cannot establish clearance. Missing another semester leaves
 otherwise completed students Unknown. Proven unresolved year work remains
 Currently Uncleared as described above. Attention rows contain each student once;
@@ -147,7 +147,7 @@ headings, chart values/ARIA, trends and attention scope text.
 
 The broader focused run covers Progress, Analytics overview/student search,
 backlog/exam types, structured periods, ExamSession compatibility, session identity,
-revaluation integrity, conditional verification, required-course roster and academic
+revaluation integrity, conditional verification, Required Courses and academic
 outcomes. The read-only DB run covers Reports, academic outcomes, Analytics
 progress/failure/student search, report student search and student directory. Its
 revaluation-overlay probe uses SELECT-only CTE fixtures; no real history is edited.

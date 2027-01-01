@@ -30,7 +30,7 @@ Mutation tests use fake academic identities, models and transactions. Local HTTP
 | H4 — Permissive numeric parsing | HIGH | FIXED | Shared strict integer parser; malformed prefixes, fractions, unsafe integers, arrays/objects, negative/nonfinite/missing required values rejected. E: original and revised marks probes, including direct review submission. |
 | H5 — Wrong period / stale empty session | HIGH | PARTIALLY FIXED | E: source contradictions, session/configuration snapshot changes, stale review token, and processing-state changes rejected. C: all current final-write guards run under locks. N: actual examination period cannot be established automatically if absent from the card; existing 1900–2200 configuration range was not replaced with an invented institutional plausibility rule. Explicit verification is required. |
 | H6 — Conflicting OCR rows silently first-win | HIGH | FIXED | Duplicate candidates and conflicting readings are retained as blocking integrity conflicts. Ambiguous duplicate rows receive no arbitrary initial marks. Conflict survives Review and final confirmation. E: final conflict rejection; extraction regression fixtures. |
-| H7 — Roster/definition change during confirmation | HIGH | FIXED in current runtime writers | Shared Batch lock in import and curriculum mutation paths, configuration fingerprint at Validate/Confirm, structural/course-identity history guards. E: stale configuration and lock/interleaving fixtures; C: common lock contract. N: live MySQL stress. |
+| H7 — Required Courses/definition change during confirmation | HIGH | FIXED in current runtime writers | Shared Batch lock in import and curriculum mutation paths, configuration fingerprint at Validate/Confirm, structural/course-identity history guards. E: stale configuration and lock/interleaving fixtures; C: common lock contract. N: live MySQL stress. |
 | H8 — Document attached to wrong selected sitting | HIGH | PARTIALLY FIXED | Fresh existing Result/SR ownership, student/batch/session/semester/attempt checks, available source claims, old external-mark comparison, and target snapshot. E: wrong subject/period/type/attempt/old-mark and unavailable-target probes. N: a missing document sitting/attempt, or an unstored old external result status, cannot independently identify the original sitting. Explicit verification is required; no fictional comparison was made. |
 | H9 — Stale revaluation proposal approval | HIGH | FIXED | Monotonic review version, source token at freeze, proposal token at approval, target/configuration/baseline snapshot, final fresh checks. E: stale proposal and changed original rejected. |
 
@@ -46,7 +46,7 @@ Earlier exam-type/session/Batch 1 changes were already present. The following li
 
 | File | Purpose |
 |---|---|
-| controllers/academicCoursesController.js | Shared batch lock and historical required-roster protection. |
+| controllers/academicCoursesController.js | Shared batch lock and historical Required Courses protection. |
 | controllers/batchController.js | Allowlisted validated update, history/dependency guards, safe errors; preserve compact historical names during unchanged split-form status edits. |
 | controllers/resultController.js | Retire generic POST; strict marks; source conflict/context checks; snapshot/token validation; processing-state re-read/idempotency; shared locking; safer errors. Existing PUT/DELETE retirement retained. |
 | controllers/revaluationController.js | Exact identity checks, source/proposal versioning, target reload including stored components, event-scoped duplicate detection, active reviewer checks, evidence preservation and safe errors. |
@@ -128,7 +128,7 @@ Separate maintenance remains: the explicitly guarded local development/demo rese
 | Subject | Duplicate/invalid code, malformed numbers, bad maxima/credits | E: strict configuration checks, scoped uniqueness and marking-sum validation. Zero-credit and zero-component legitimate courses remain valid; zero total grading ceiling is rejected. | BLOCKED | INFORMATIONAL | Retain constraints. |
 | Subject/course | Rewrite historical code/type/credits/ceilings | E: history guard covers offerings and stable snapshots. | BLOCKED | INFORMATIONAL | No ordinary historical repurposing. |
 | Subject/course | Descriptive name correction | E: retained editable and synchronized; numerical history untouched. | ALLOWED BUT SAFE | INFORMATIONAL | Names are descriptive metadata, not immutable text snapshots. |
-| Required courses | Change required roster after saved results | E: locked dependency guard; before-history corrections still allowed. | BLOCKED | INFORMATIONAL | New cohort for curriculum changes; controlled correction would be separate work. |
+| Required courses | Change Required Courses after saved results | E: locked dependency guard; before-history corrections still allowed. | BLOCKED | INFORMATIONAL | New cohort for curriculum changes; controlled correction would be separate work. |
 | Student | USN/batch relabeling or stale restore | E: Batch 1 direct HTTP and restore regressions retained. | BLOCKED | INFORMATIONAL | Keep primary USN/batch identity. |
 | Student | Name/email/category/status edit | E: established safe fields remain editable. | ALLOWED BUT SAFE | INFORMATIONAL | Existing validation retained. |
 | Student | Soft deletion / inactive import visibility | C: existing lifecycle/inclusion policy preserved; rows retained and restoration identity protected. | PARTIALLY BLOCKED | MEDIUM policy/visibility | Reconcile report visibility/inactive policy separately. |
@@ -143,14 +143,14 @@ Initial curriculum accuracy still requires institutional review: the system cann
 |---|---|---|
 | Attempt 2/3, legacy type on new import | E: only REGULAR Attempt 1; historical labels remain readable. | BLOCKED |
 | Second REGULAR / another session / concurrent duplicate | E: final semester history, Student lock and existing DB uniqueness; concurrent fixture keeps one original. | BLOCKED |
-| Missing required theory/lab or wrong subject/session ID | E: full verified roster and canonical offering/course checks at Validate and final confirmation. | BLOCKED |
+| Missing required theory/lab or wrong subject/session ID | E: full verified Required Courses and canonical offering/course checks at Validate and final confirmation. | BLOCKED |
 | Malformed/negative/over-max/fractional marks | E: strict parser and applicable maxima; genuine zero supported. | BLOCKED |
 | Inject grade/status/SGPA/CGPA/failure count | E: derived server-side from validated stored inputs; generic POST/PUT disabled. | BLOCKED |
 | Conflicting duplicate rows / AI readings | E: persistent blocking conflicts; no first-match arbitrary marks; final check. | BLOCKED |
 | Wrong source USN/semester/period when present | E: positive contradictions cannot be acknowledged away in a single-scope card. | BLOCKED |
 | Missing source examination information | E: unchecked verification fails; selected context must be explicitly verified. N: actual missing fact. | PARTIALLY BLOCKED — H5 |
 | Mixed card's global semester/type header | E: separate upload, visible exclusions, explicit mixed verification and unambiguous existing course scope. Excluded rows never persisted. | ALLOWED BUT SAFE within verified scope |
-| Roster/session/subject changes after review | E: fingerprint mismatch and full fresh validation reject. | BLOCKED |
+| Required Courses/session/subject changes after review | E: fingerprint mismatch and full fresh validation reject. | BLOCKED |
 | Review changes after initial Confirm load | E: locked processing-state/OCR re-read rejects stale extraction/decisions. | BLOCKED |
 | Reopen a successful processing record to create unrelated history | C/E: success is terminal for validation/confirmation; logical duplicate checks remain. | BLOCKED |
 | Rename/re-upload same logical original | E: history identity and duplicate rules do not depend on filename. | BLOCKED |
@@ -163,7 +163,7 @@ SGPA/CGPA policy is unchanged. REGULAR includes all applicable required credits 
 - E: same normalized examination period is rejected even with another session ID/full-vs-abbreviated month; semester 2 REGULAR can coexist in the same calendar period as semester 1 BACKLOG.
 - E: the selected course must have an earlier attempted, known failed and uncleared effective history in the student's original batch/semester.
 - E: previously PASS, cleared in an earlier backlog, cleared by an approved effective revaluation, never-attempted, unknown and foreign-syllabus courses are rejected. Every selected course is checked; one valid course does not excuse another invalid course.
-- E: one/several eligible subjects remain a valid partial backlog; complete REGULAR roster is not imposed on retakes.
+- E: one/several eligible subjects remain a valid partial backlog; complete REGULAR Required Courses are not imposed on retakes.
 - E: injected SGPA does not change the null backlog SGPA; the original REGULAR header remains unchanged.
 - E: simultaneous Attempt 2 controller confirmations produce one retake and preserve the original record. C: shared current-history locking and existing uniqueness are the server/DB backstops. N: real concurrent MySQL stress.
 - Source-period absence has the same H5 verification limitation as REGULAR; a future “reasonable exam year” rule was not fabricated.
@@ -185,7 +185,7 @@ SGPA/CGPA policy is unchanged. REGULAR includes all applicable required credits 
 
 ## 8. Direct request / UI bypass and error handling
 
-E: direct local HTTP/controller probes exercised student USN/batch updates, Result POST/PUT/DELETE, batch identity/years/status/IDs, roster changes, source conflicts, stale tokens, malformed marks, target selection and revaluation status/effective injection. Query-critical scope comes from saved server processing state and fresh database definitions, not hidden identity fields. Marks/status/GPA are independently derived and validated.
+E: direct local HTTP/controller probes exercised student USN/batch updates, Result POST/PUT/DELETE, batch identity/years/status/IDs, Required Courses changes, source conflicts, stale tokens, malformed marks, target selection and revaluation status/effective injection. Query-critical scope comes from saved server processing state and fresh database definitions, not hidden identity fields. Marks/status/GPA are independently derived and validated.
 
 The ordinary Result workflow cannot be reached as a Revaluation import type, and revaluation requires its own existing Result/SR processing context. No automatic mixed-document splitting or cross-table attempt authoring was added.
 
@@ -202,8 +202,8 @@ Counts are per run, overlap, and must not be added as unique tests.
 | Batch 2 checkpoint | 75 | 0 | 0 | 0 | Revaluation integrity, duplicate/success, Batch 1, effective analytics. Later additions are covered by final broad runs. |
 | Batch 3 checkpoint | 163 | 0 | 0 | 0 | Original/backlog history/persistence/type/registration/extraction. |
 | Batch 4 checkpoint | 162 | 0 | 0 | 0 | Snapshot/token/registration/session/Batch 1 regressions. |
-| Batch 5 checkpoint | 56 | 0 | 0 | 0 | Academic edits, roster, batch creation, sessions, Batch 1. |
-| Academic adversarial checkpoint | 147 | 0 | 0 | 0 | Invalid/historical config, scope, old syllabus and roster immutability. |
+| Batch 5 checkpoint | 56 | 0 | 0 | 0 | Academic edits, Required Courses, batch creation, sessions, Batch 1. |
+| Academic adversarial checkpoint | 147 | 0 | 0 | 0 | Invalid/historical config, scope, old syllabus and Required Courses immutability. |
 | Result/revaluation adversarial checkpoint | 206 | 0 | 0 | 0 | Direct bypass, malformed input, duplicate/concurrent/stale cases. Subsequent target/reviewer cases are in the final broad run. |
 | Final all existing safe-discovered .test.js files | **612** | **4** | **11** | **1** | **627 total**, including unchanged demo consistency suite. |
 | Final suite excluding known failing demo-seed file | **609** | **0** | **10** | **0** | **619 total**; source authoring/regression tests. |
@@ -240,7 +240,7 @@ Logs, test manifest, before/after database digests, FK/index/engine checks and t
 |---|---|---|
 | CRITICAL | None reproduced in the remediated inspected runtime paths | Not a claim about arbitrary privileged SQL or unknown external code. |
 | HIGH — evidence-dependent H5/H8 | Missing authoritative examination/attempt/document facts cannot prove an actual sitting | Available contradictions block; missing facts require explicit verification. Fully automatic assurance needs authoritative source data or an institutional missing-document policy. No rule was invented. |
-| MEDIUM | Initial curriculum truth: plausible but wrong credits/required selections | No external authoritative catalogue is encoded. Explicit roster review remains necessary; subsequent historical repurposing is blocked. |
+| MEDIUM | Initial curriculum truth: plausible but wrong credits/required selections | No external authoritative catalogue is encoded. Explicit Required Courses review remains necessary; subsequent historical repurposing is blocked. |
 | MEDIUM | Duplicate/ambiguous batch business names / legacy name-based lookup | No business-name unique migration introduced. ID-based current UI selection remains preferred; ambiguity deserves a separate targeted fix. |
 | MEDIUM | Programme duration/year plausibility and wider semester limits | Existing numeric policies retained; no new MCA-specific rule guessed. Some configuration may be syntactically valid but institutionally implausible. |
 | MEDIUM | Soft-deletion/inactive inclusion differs across reports/raw Analytics | Established reporting policy retained. Rows preserved; inactive is not assumed to mean backlog/revaluation ineligibility. |
@@ -260,13 +260,13 @@ No destructive migration, unsafe historical normalization, major syllabus redesi
 |---|---|
 | 1. Original imported Result/SR not silently overwritten | E: generic mutation rejection, separate event approval, parent/child snapshot tests; live rows unchanged. |
 | 2. USN/batch cannot relabel history | E: Batch 1 HTTP/restore/concurrency regressions retained. |
-| 3. REGULAR full applicable semester, Attempt 1 | E: required-roster/type/history/duplicate tests. |
+| 3. REGULAR full applicable semester, Attempt 1 | E: Required Courses/type/history/duplicate tests. |
 | 4. BACKLOG eligible course, original semester, new period, sequential attempts | E: subject history/scope/period/sequence/concurrent tests. H5 actual absent-source period remains verification-dependent. |
 | 5. BACKLOG SGPA null | E: successful retake and injected SGPA tests. |
 | 6. Revaluation targets existing exact attempt and never creates Result/SR | E: ownership/context and wrong-target probes, separate approval. H8 missing source sitting remains verification-dependent. |
 | 7. Approved+effective only; maximum one per SR in current approval path | E: overlay tests and serialized approval fixtures; C: Result/SR locks and transactional demote/insert. N: live stress/global raw SQL. |
 | 8. New syllabus cannot reinterpret old batch/backlog | E: independent course IDs and old-course backlog snapshot. |
-| 9. Historical configuration cannot silently change academic identity/marks | E: batch/session/course/roster guards; descriptive names intentionally editable. Initial institutional truth is not auto-certified. |
+| 9. Historical configuration cannot silently change academic identity/marks | E: batch/session/course/Required Courses guards; descriptive names intentionally editable. Initial institutional truth is not auto-certified. |
 | 10. Critical rules rechecked at final commit | E/C: fresh state, source/context, tokens, snapshot, scope/eligibility/history/marks/duplicates and locks. |
 
 | Area | Rating |

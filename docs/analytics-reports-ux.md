@@ -155,7 +155,7 @@ read-only repository tests independently cover pagination.
 
 The UI continues to depend on the application's existing Bootstrap, font and
 Material Icons CDN assets. Unknown counts can be large where existing academic
-rosters/history have not been verified; these are deliberately not inferred.
+Required Courses/history have not been verified; these are deliberately not inferred.
 
 ## Failed Students Follow-up
 

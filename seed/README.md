@@ -112,7 +112,7 @@ prints actual persisted counts and a logical dataset SHA-256 digest.
 | 025 | No results: unavailable, not zero/fail |
 | 026, 027 | No generated Semester 3 result; useful for manual upload checks |
 | MCA 2026 demo students | Partial current-cohort history |
-| TEST UNVERIFIED MCA | Unverified roster/legacy evidence remains unknown |
+| TEST UNVERIFIED MCA | Unverified Required Courses/legacy evidence remains unknown |
 
 Full regular cards contain the required semester subjects; retakes contain only
 attempted subjects. Course mappings, maxima and credits come from the fixture

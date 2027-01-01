@@ -79,7 +79,7 @@ database write is required merely to update this documentation.
 | `account_invitations` | Hashed, expiring, single-use invitations bound to faculty and email |
 | `faculty`, `subject_faculty` | Teaching faculty and many-to-many offering assignments |
 | `exam_sessions` | Batch + academic semester + structured examination start/end month and year |
-| `academic_courses` | Stable batch/semester/course identity, definition and roster review |
+| `academic_courses` | Stable batch/semester/course identity, definition and Required Courses review |
 | `subjects` | Session-specific course offerings |
 | `students` | Student identity, batch, category, status and soft-delete timestamp |
 | `results` | Per-student/session/attempt headers and stored GPA provenance |
@@ -149,7 +149,7 @@ formatter is not used for database writes, numeric API values or calculations.
 MySQL/Sequelize may return DECIMAL values as decimal strings to avoid precision
 loss; that driver representation does not change the numeric SQL column type.
 
-REGULAR imports require reviewed course rosters and previous original cards as
+REGULAR imports require reviewed Required Courses and previous original cards as
 defined by the workflow. These application-level checks supplement database
 foreign keys/unique constraints; a schema diagram alone does not enforce them.
 
@@ -173,7 +173,7 @@ not persisted academic truth.
 - August/September 2026: component maxima, attempts, revaluation ledger and
   session-scoped subject-code uniqueness.
 - October 2026: student category changes, subject components, stable academic
-  courses/roster and GPA provenance, Settings audit.
+  courses/Required Courses and GPA provenance, Settings audit.
 - 15 October 2026: student USN, email and name normalization.
 
 See exact ordered files in `migrations/`. Some history-preserving migrations

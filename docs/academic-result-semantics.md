@@ -51,20 +51,20 @@ or semesters never imply equivalence. Credits, name, type, and maxima must match
 
 The additive `20261003090000-stable-academic-courses` migration maps matching
 offerings only. Conflicting definitions remain unmapped. Different regular
-subject rosters leave the semester unverified. Historical academic values and
+subject offerings with differing required courses leave the semester unverified. Historical academic values and
 events are preserved. Historical grading provenance remains unknown. MySQL DDL
 implicitly commits; mapping writes are transactional. Re-running is guarded;
 rollback intentionally refuses to drop academic history.
 
-Administrators review required courses in `/subjects?tab=roster`.
-The old `/subjects/courses` GET redirects there; `/subjects/roster/edit` opens editing.
+Administrators review Required Courses in `/subjects?tab=required-courses`.
+The old `/subjects/courses` GET redirects there; `/subjects/required-courses/edit` opens editing.
 Confirmation records reviewer and timestamp. Select the actual full-semester
-roster, not a retake subset. Unmapped offerings must be reconciled first. Do not
+required courses, not a retake subset. Unmapped offerings must be reconciled first. Do not
 confirm ambiguity without institutional evidence. Distinct code families in a
 legacy semester do not automatically replace or clear one another. Verified
-rosters are read-only until explicit Edit Required Courses; accidental selections
+verified required courses are read-only until explicit Edit Required Courses; accidental selections
 can be corrected before saved results depend on the semester. Once Results exist,
-ordinary roster changes are blocked; configure a new cohort's syllabus in its own
+ordinary required-course changes are blocked; configure a new cohort's syllabus in its own
 batch. Historical course codes/type/credits/maxima are protected, while descriptive
 name corrections remain allowed. No marks or stored GPA are rewritten.
 
@@ -86,7 +86,7 @@ supported and its SGPA remains null. This does not change CGPA calculations.
 For the same batch and academic semester, **Use Existing Subjects** lists active
 canonical courses and their saved definitions. Select one or more courses to add
 new examination offerings linked to the same `course_id`; no course definition,
-required-roster flag, historical offering, result or GPA is overwritten. Faculty
+required-course flag, historical offering, result or GPA is overwritten. Faculty
 assignments are configured separately for the new offerings. Already-added
 courses/codes are visible but cannot be selected again.
 
@@ -95,7 +95,7 @@ The administrator-only list/add endpoints are
 `POST /subjects/session/:exam_session_id/reuse`. Adding requires the list's
 configuration snapshot and a nonempty distinct `course_ids` array. Confirmation
 locks the session then batch and rechecks the current period, course definitions,
-roster state and existing offerings. All selected offerings are inserted in one
+required-course state and existing offerings. All selected offerings are inserted in one
 transaction. Unknown, inactive, foreign-batch/semester, duplicate or stale
 selections are rejected; ordinary create/edit history protections remain intact.
 
@@ -151,7 +151,7 @@ Examination dates and same-session attempt ordering constrain eligible history.
 
 These guards apply to every configured later semester, not only Semester 2.
 They ensure history exists, not that every old course/grade snapshot is verified.
-Cumulative GPA may still be unavailable when roster, credits or grading evidence
+Cumulative GPA may still be unavailable when required-course configuration, credits or grading evidence
 is incomplete. No fabricated marks/GPA are inserted to bridge that gap.
 
 Revaluation operates on a selected saved Result and retains its own server-side
@@ -197,7 +197,7 @@ examination-period inference is implemented. Old drafts without excluded-subject
 metadata show the general import-scope notice without fabricating excluded codes.
 
 History uses exam year/month, then session attempt and result identity.
-Unrecognized dates, indistinguishable participation, unverified rosters, missing
+Unrecognized dates, indistinguishable participation, unverified required courses, missing
 required outcomes, or unknown status produce unknown rather than inferred passes.
 Earlier retakes prevent certifying a later regular sitting as the first sitting.
 
@@ -205,7 +205,7 @@ Any authoritative course PASS clears that course. The first chronological PASS
 is the accepted attempt; without a pass, use the latest known failure. Never
 select highest marks. Semester clearance requires every required course passed,
 possibly across sittings. First attempt additionally requires a unique first
-REGULAR sitting with the entire roster. No recorded retake means supplementary
+REGULAR sitting with all Required Courses. No recorded retake means supplementary
 clearance is unavailable, not an invented failure. Supplementary P requires first
 F, all courses cleared, and a failed course passed in a later retake.
 
@@ -261,11 +261,11 @@ named, never translated into production grades.
 
 Full verified REGULAR imports store SGPA = sum(point * credits) / sum(credits),
 including failures. All retake SGPA is NULL until an approved semester-GPA rule
-exists, even for a full retake roster.
+exists, even for a full Required Courses set.
 
 Cumulative GPA counts required courses once through the selected semester, using
 accepted original attempts, known matching scheme/points/credits snapshots,
-complete first-sitting evidence and verified rosters from Semester 1 onward.
+complete first-sitting evidence and verified Required Courses from Semester 1 onward.
 Failed-course credits remain in the denominator. Never average SGPAs or use
 passed-only attempt GPA. Missing/legacy/incompatible inputs produce NULL. Only
 the new imported header receives the calculated cumulative snapshot; subsequent
@@ -285,7 +285,7 @@ Existing reports/rankings retain legacy stored GPA with a basis note; Progress
 hides uncertified CGPA. The old backfill script is read-only. Programme-final GPA
 is not asserted: programme duration is not configured. Progress year completion
 groups consecutive semester pairs (1-2 First Year, 3-4 Second Year, etc.). Year
-columns cover configured active course rosters and recorded report semesters,
+columns cover configured active Required Courses and recorded report semesters,
 not batch calendar years. Both required semesters must have verified first-sitting
 and course-clearance evidence. Entirely first-attempt passes give N/Y; completion
 after verified retake clearance gives Y/N; known uncleared years give N/N.
@@ -316,7 +316,7 @@ Modified:
 - `database/models/index.js`, `database/models/Subject.js`, `database/models/Result.js`, `database/models/SubjectResult.js`, `database/schema.sql`: additive identity/provenance.
 - `controllers/resultController.js`: partial retakes, full regular validation, new GPA persistence and history review.
 - `controllers/examSessionController.js`, `public/js/exam-sessions.js`: full structured-period uniqueness; stable academic semester.
-- `controllers/subjectController.js`, `routes/subjectRoutes.js`, `public/js/subjects.js`, `views/subjects/index.ejs`: course-linked offerings and admin roster review.
+- `controllers/subjectController.js`, `routes/subjectRoutes.js`, `public/js/subjects.js`, `views/subjects/index.ejs`: course-linked offerings and admin Required Courses review.
 - `repositories/reportsRepository.js`, `repositories/analyticsRepository.js`: shared effective overlay and exam-type constants, unchanged ranking rules.
 - `services/reportsService.js`, `controllers/reportsController.js`, `public/js/reports/common.js`, `public/css/reports.css`: course-level progression, safe GPA, supplementary labels, semester completion flags and export structure.
 - `views/results/upload.ejs`, `views/results/review.ejs`, `views/results/preview.ejs`, `views/results/success.ejs`: participation notes, partial-retake inputs, missing-history review and GPA labels.

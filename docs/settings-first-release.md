@@ -133,7 +133,7 @@ from academicPolicy.js, including fractional boundary wording. Its expanded
 reference reads the maintained academic-result-semantics document, excluding the
 implementation manifest. It includes course identity, first sittings, retakes,
 clearance, SGPA/CGPA provenance and approved-effective revaluation rules. Only
-administrators see the navigation link to the existing course-roster review.
+administrators see the navigation link to the existing Required Courses review.
 There is no policy-writing endpoint.
 
 System Information shows application description/version, Node version, a safe

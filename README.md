@@ -205,7 +205,7 @@ See [Configuration](config/README.md) for details.
 | Module | Current experience |
 | --- | --- |
 | Dashboard | Interactive pass/fail pie, subject and grade analysis, attention list, contextual report links |
-| Academic Management | Batches, sessions, examination subjects, Semester Roster, faculty and multi-faculty assignments |
+| Academic Management | Batches, sessions, examination subjects, Required Courses, faculty and multi-faculty assignments |
 | Student Repository | One searchable/paginated Students page, add/edit, soft delete, restore and spreadsheet import |
 | Result Management | Original-card upload, review, Validate, preview, import and logs |
 | Revaluation | Session/student/attempt selection, upload, extracted review, Validate and approval |
@@ -253,8 +253,8 @@ uploaded history; drafts and empty result headers do not. Examination chronology
 is checked. Preview/direct-save requests repeat the guards, including under the
 final transaction. Missing history is not repaired by inventing marks or GPA.
 
-Full REGULAR results require a verified required-course roster. Partial retakes
-contain only the attempted subjects. Subject creation shows the roster-review
+Full REGULAR results require verified Required Courses. Partial retakes
+contain only the attempted subjects. Subject creation shows the required-course review
 notice below **Create Subject**, with the existing timed dismissal.
 
 ### Revaluation
@@ -363,7 +363,7 @@ if database settings reference a local uploaded logo.
 
 **Only use a disposable local development/test database.** `npm run demo` is a
 destructive reset, not an append-only import. It backs up then replaces academic
-history, staging, course offerings/rosters and non-protected student rows.
+history, staging, course offerings/required-course configuration and non-protected student rows.
 
 ~~~powershell
 npm.cmd run demo

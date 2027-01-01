@@ -232,9 +232,9 @@ async function buildValidatedPayload(examSessionId, studentInput, markInputs, op
   const courses = session ? await AcademicCourse.findAll({ where: { batch_id: session.batch_id, semester: String(Number(session.semester)), status: 'active' }, raw: true, transaction: options.transaction }) : [];
   const byCourse = new Map(courses.map(course => [String(course.course_id), course]));
   const required = courses.filter(course => Number(course.is_required));
-  const fullRoster = required.length > 0 && courses.every(course => Number(course.roster_verified))
+  const fullRequiredCourses = required.length > 0 && courses.every(course => Number(course.roster_verified))
     && subjects.length === required.length && required.every(course => subjects.some(subject => String(subject.course_id) === String(course.course_id)));
-  if (!retake && !fullRoster) errors.form = 'Confirm the required semester courses and configure the complete regular subject roster before importing.';
+  if (!retake && !fullRequiredCourses) errors.form = 'Confirm the required semester courses and configure the complete regular required-course set before importing.';
   const suppliedIds = Object.keys(markInputs).map(key => key.match(/^(?:internal|external)_(\d+)$/)?.[1]).filter(Boolean);
   if (suppliedIds.some(id => !subjects.some(subject => String(subject.subject_id) === id))) errors.form = 'An attempted subject does not belong to this examination session.';
 
@@ -330,7 +330,7 @@ async function buildValidatedPayload(examSessionId, studentInput, markInputs, op
       subjects: list,
       overallResult: (!hasErrors && failedCount === 0) ? 'pass' : 'fail',
       // SGPA = Σ(credits × grade points) / Σ(credits) over ALL registered courses
-      sgpa: !retake && fullRoster && allCredits > 0 ? Number((allPoints / allCredits).toFixed(2)) : null,
+      sgpa: !retake && fullRequiredCourses && allCredits > 0 ? Number((allPoints / allCredits).toFixed(2)) : null,
       // Preview adds verified history separately; confirmation recalculates after persistence.
       cgpa: null,
       failedSubjectCount: failedCount
@@ -357,7 +357,7 @@ async function documentContextErrors(saved, session, payload, attempt, verified,
     const sameCode = (course, code) => String(course.subject_code).trim().toUpperCase() === String(code).trim().toUpperCase();
     const selectedSemesterPresent = (saved.document_evidence?.semesters || []).some(value => Number(value) === Number(session.semester));
     const allExcludedOtherSemester = saved.excluded_subjects.every(row => courses.some(course => !inSemester(course) && sameCode(course, row.subject_code)));
-    // Unconfigured rows may be intentionally outside the import roster. They
+    // Unconfigured rows may be intentionally outside the required-course set. They
     // cannot establish another semester or excuse a wrong-semester document.
     const selectedCourseExclusions = saved.excluded_subjects.filter(row => courses.some(course => inSemester(course) && sameCode(course, row.subject_code)
       && (Number(course.is_required) === 1 || payload.subjects.some(included => String(included.course_id) === String(course.course_id)))));
@@ -365,10 +365,10 @@ async function documentContextErrors(saved, session, payload, attempt, verified,
       && payload.subjects.every(row => courses.some(course => inSemester(course) && String(course.course_id) === String(row.course_id))
         && !courses.some(course => !inSemester(course) && sameCode(course, row.subject_code)));
     if (!mixedVerified) scopeError = selectedCourseExclusions.length
-      ? 'These excluded subjects are required or already included for the selected semester: ' + selectedCourseExclusions.map(row => row.subject_code).join(', ') + '. Check the course roster and extraction before validating. Excluded rows will not be imported.'
+      ? 'These excluded subjects are required or already included for the selected semester: ' + selectedCourseExclusions.map(row => row.subject_code).join(', ') + '. Check the required courses and extraction before validating. Excluded rows will not be imported.'
       : !selectedSemesterPresent && !allExcludedOtherSemester
       ? 'Mixed-document scope could not be verified. The selected semester is not identified in the document, and these exclusions cannot all be confirmed as other-semester courses: ' + saved.excluded_subjects.map(row => row.subject_code).join(', ') + '. Check the document and selected semester. Excluded rows will not be imported.'
-      : 'Mixed-document scope could not be verified. Included subjects must belong unambiguously to the selected semester. Check the original card and course roster before retrying.';
+      : 'Mixed-document scope could not be verified. Included subjects must belong unambiguously to the selected semester. Check the original card and required courses before retrying.';
   }
   const registered = saved.identity_correction ? await Student.findOne({ where: { usn: payload.student.usn }, transaction }) : null;
   const manuallyCorrected = registered && !studentRegistrationError(registered, session, payload.student.usn)
@@ -1115,7 +1115,7 @@ const resultController = {
       const { errors, payload } = await buildValidatedPayload(ctx.session.exam_session_id, ctx.saved.student, markInputs, { session: ctx.session, documentSubjects: ctx.saved.subjects, exam_type: ctx.saved.attempt?.exam_type || 'REGULAR', transaction: t });
       if (Object.keys(errors).length > 0) {
         await t.rollback();
-        return res.redirect(`/results/upload/${ctx.log.import_id}/review?error=` + encodeURIComponent('Marks or the subject roster are no longer valid. Review the current marking limits and required courses, then Validate again.'));
+        return res.redirect(`/results/upload/${ctx.log.import_id}/review?error=` + encodeURIComponent('Marks or the required courses are no longer valid. Review the current marking limits and required courses, then Validate again.'));
       }
 
       // Student registration is required; result imports never provision students.
@@ -1167,7 +1167,7 @@ const resultController = {
         || ctx.saved.configuration_snapshot !== payload.configuration_snapshot || !ctx.saved.review_token
         || req.body?.review_token !== ctx.saved.review_token) {
         await t.rollback();
-        return res.redirect('/results/upload/' + ctx.log.import_id + '/review?error=' + encodeURIComponent('This result was reviewed against older or unvalidated academic data. Review and Validate the current student, session, roster and marks again before confirmation.'));
+        return res.redirect('/results/upload/' + ctx.log.import_id + '/review?error=' + encodeURIComponent('This result was reviewed against older or unvalidated academic data. Review and Validate the current student, session, required courses and marks again before confirmation.'));
       }
 
       // 2) Duplicate guard: block if this exact attempt already exists for

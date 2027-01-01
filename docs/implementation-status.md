@@ -19,7 +19,7 @@ that all production acceptance, deployment-security or external-service work is 
   and has no profile block above Settings. See [Faculty access](faculty-access.md).
 - Batch/session management with MCA defaults, split batch naming, year pickers,
   duration-derived semester options and calendar-derived session status labels.
-- Stable AcademicCourse identities, session offerings, integrated Semester Roster
+- Stable AcademicCourse identities, session offerings, integrated Required Courses
   review/edit, and many-to-many faculty assignments with more than two faculty.
 - Student directory partial lookup, server pagination, filter/history/race handling,
   normalization, spreadsheet import and supported soft-delete restoration.

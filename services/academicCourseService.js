@@ -9,9 +9,9 @@ async function resolve(session, definition, transaction) {
   }
   const identity = { batch_id: session.batch_id, semester: String(Number(session.semester)), subject_code: definition.subject_code.trim().toUpperCase() };
   const [course, created] = await AcademicCourse.findOrCreate({ where: identity, defaults: { ...definition, ...identity, grading_scheme_version: SCHEME, roster_verified: false }, transaction });
-  if (created && await Result.count({ include: [{ model: ExamSession, required: true, where: { batch_id: session.batch_id, semester: identity.semester } }], transaction, lock: true })) throw Object.assign(new Error('This batch and semester already have saved results, so a new academic course cannot be added here. For a backlog examination session, close this dialog and choose Use Existing Subjects to add the saved course definition. If the course is missing or the code is incorrect, check the Semester Roster before retrying.'), { status: 409 });
+  if (created && await Result.count({ include: [{ model: ExamSession, required: true, where: { batch_id: session.batch_id, semester: identity.semester } }], transaction, lock: true })) throw Object.assign(new Error('This batch and semester already have saved results, so a new academic course cannot be added here. For a backlog examination session, close this dialog and choose Use Existing Subjects to add the saved course definition. If the course is missing or the code is incorrect, check Required Courses before retrying.'), { status: 409 });
   if (course.status !== 'active' || fields.some(field => String(course[field]) !== String(definition[field]))) {
-    const error = new Error('The course definition conflicts with this semester\'s existing course. Choose Use Existing Subjects to add its saved definition to this examination session, or review the Semester Roster before making corrections.'); error.status = 409; throw error;
+    const error = new Error('The course definition conflicts with this semester\'s existing course. Choose Use Existing Subjects to add its saved definition to this examination session, or review Required Courses before making corrections.'); error.status = 409; throw error;
   }
   return course;
 }
@@ -21,9 +21,9 @@ async function updateOffering(subject, session, definition, transaction) {
   let course = subject.course_id
     ? await AcademicCourse.findByPk(subject.course_id, { transaction, lock: transaction.LOCK?.UPDATE })
     : await AcademicCourse.findOne({ where: { ...scope, subject_code: subject.subject_code }, transaction, lock: transaction.LOCK?.UPDATE });
-  if (!course && subject.course_id) throw Object.assign(new Error('The linked academic course is missing. Review this course roster before editing.'), { status: 409 });
+  if (!course && subject.course_id) throw Object.assign(new Error('The linked academic course is missing. Review Required Courses before editing.'), { status: 409 });
   if (!course) course = await resolve(session, Object.fromEntries(fields.map(field => [field, subject[field]])), transaction);
-  if (String(course.batch_id) !== String(scope.batch_id) || String(Number(course.semester)) !== scope.semester) throw Object.assign(new Error('The linked course belongs to a different batch or semester. Review this course roster before editing.'), { status: 409 });
+  if (String(course.batch_id) !== String(scope.batch_id) || String(Number(course.semester)) !== scope.semester) throw Object.assign(new Error('The linked course belongs to a different batch or semester. Review Required Courses before editing.'), { status: 409 });
 
   // Apply only user changes; an offering with legacy metadata must not silently overwrite its canonical course.
   const changes = Object.fromEntries(fields.filter(field => String(subject[field]) !== String(definition[field])).map(field => [field, definition[field]]));

@@ -51,8 +51,9 @@ function topperServiceResponse() {
     require(name) {
       if (name === '../services/examSessionParameters') return require('../services/examSessionParameters');
       if (name === '../public/js/exam-period') return require('../public/js/exam-period');
-      assert.equal(name, '../repositories/analyticsRepository');
-      return repository;
+      if (name === './academicOutcomeService') return { load: async () => ({}), resultOutcome: () => null };
+      if (name === '../repositories/analyticsRepository') return repository;
+      throw new Error(`Unexpected require: ${name}`);
     }
   });
   return module.exports.getToppers({ batch_id: 7, semester: '1' });

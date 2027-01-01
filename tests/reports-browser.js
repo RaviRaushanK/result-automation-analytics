@@ -44,7 +44,7 @@ async function main() {
   const assignmentSubjects = [{ ...editSubjectFixture, Faculties: [assignmentFaculty[0]] }, { ...editSubjectFixture, subject_id: 9201, subject_code: 'OTHER', subject_name: 'Unassigned Subject', Faculties: [] }];
   app.use((req, res, next) => {
     if (!/\/verification\/(sessions|subjects|faculty|roster)/.test(req.get('referer') || '')) return next();
-    if (req.method === 'POST' && req.path === '/subjects/roster' && (req.get('referer') || '').includes('/verification/roster')) {
+    if (req.method === 'POST' && req.path === '/subjects/required-courses' && (req.get('referer') || '').includes('/verification/required-courses')) {
       verificationWrites.push({ path: req.path, body: req.body });
       const ids = [req.body.required_courses || []].flat().map(String);
       rosterFixtureCourses.forEach(course => { course.is_required = ids.includes(String(course.course_id)); });
@@ -180,7 +180,7 @@ async function main() {
   }));
   app.get('/verification/subjects', (req, res) => res.render('subjects/index', { title: 'Subject edit verification', canManageRoster: true, pageStyles: ['/css/dashboard.css', '/css/batches.css', '/css/subjects.css'] }));
   app.get('/verification/roster', (req, res) => res.render('subjects/courses', {
-    title: 'Semester Roster verification', pageStyles: ['/css/dashboard.css', '/css/batches.css', '/css/subjects.css'], canManageRoster: true,
+    title: 'Required Courses verification', pageStyles: ['/css/dashboard.css', '/css/batches.css', '/css/subjects.css'], canManageRoster: true,
     batches: [{ batch_id: 9001, batch_name: 'MCA', start_year: 2025, end_year: 2027 }, { batch_id: 9002, batch_name: 'BTech', start_year: 2026, end_year: 2030 }],
     selected: { batch_id: 9002, semester: '1' }, semesterLimit: 8, saved: req.query.saved === '1', editingRoster: req.query.verified !== '1' || req.query.edit === '1',
     courses: rosterFixtureCourses.map(course => ({ ...course, roster_verified: req.query.verified === '1' }))
@@ -1055,14 +1055,14 @@ async function main() {
       const batches = await models.Batch.findAll({ raw: true });
       const selected = courses.find(course => Number(course.semester) <= require('../public/js/academic-form-options').semesterCount(batches.find(batch => String(batch.batch_id) === String(course.batch_id))));
       assert.ok(selected, 'A verified roster is required for the real edit-link check');
-      await command('Page.navigate', { url: `${base}/subjects?tab=roster&batch_id=${selected.batch_id}&semester=${selected.semester}` });
+      await command('Page.navigate', { url: `${base}/subjects?tab=required-courses&batch_id=${selected.batch_id}&semester=${selected.semester}` });
       await until("!!document.getElementById('editRosterBtn') && document.readyState==='complete'");
       const target = await evaluate("(()=>{const b=document.getElementById('editRosterBtn');const r=b.getBoundingClientRect();return{href:b.href,x:r.x+r.width/2,y:r.y+r.height/2}})()");
       console.log('Edit link:', target.href);
       await command('Input.dispatchMouseEvent', { type: 'mousePressed', x: target.x, y: target.y, button: 'left', clickCount: 1 });
       await command('Input.dispatchMouseEvent', { type: 'mouseReleased', x: target.x, y: target.y, button: 'left', clickCount: 1 });
       await until("document.querySelectorAll('[name=required_courses]').length>0 && document.readyState==='complete'");
-      assert.equal(await evaluate("location.pathname"), '/subjects/roster/edit');
+      assert.equal(await evaluate("location.pathname"), '/subjects/required-courses/edit');
       assert.equal(await evaluate("new URLSearchParams(location.search).get('batch_id')"), String(selected.batch_id));
       assert.equal(await evaluate("new URLSearchParams(location.search).get('semester')"), String(selected.semester));
       await evaluate("document.querySelector('[name=required_courses]').checked=false;document.getElementById('reviewRosterBtn').click()");
@@ -1327,7 +1327,7 @@ async function main() {
     await evaluate("document.getElementById('rosterAcknowledge').checked=true;document.getElementById('rosterAcknowledge').dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('confirmRosterBtn').click()");
     await until("!!document.getElementById('editRosterBtn') && document.getElementById('rosterContent').textContent.includes('Not required')");
     assert.equal(await evaluate("!document.querySelector('[name=required_courses]') && !document.querySelector('[name=confirm]')"), true);
-    const correctionWrite = verificationWrites.find(write=>write.path==='/subjects/roster');
+      const correctionWrite = verificationWrites.find(write=>write.path==='/subjects/required-courses');
     assert.equal(correctionWrite.body.confirm, '1'); assert.deepEqual([correctionWrite.body.required_courses].flat(), ['9400']);
     console.log('Roster correction: verified read-only view, explicit editing, empty selection guard, added/removed review, cancel, acknowledgement and corrected required selection passed; creation reminder expires after six seconds (fixture writes only)');
     await evaluate("document.getElementById('course-batch').value='9001';document.getElementById('course-batch').dispatchEvent(new Event('change',{bubbles:true}))");
@@ -1848,7 +1848,7 @@ async function main() {
       assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), true);
       await fs.writeFile(path.join(output, `examination-subjects-${width}-${theme}.png`), Buffer.from((await command('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
     }
-    await command('Page.navigate', { url: `${base}/subjects?tab=roster` });
+    await command('Page.navigate', { url: `${base}/subjects?tab=required-courses` });
     await until("!!document.getElementById('course-batch') && document.readyState === 'complete'");
     assert.equal(await evaluate("document.getElementById('course-batch').value"), String(latestBatch.batch_id));
     const settingsRepository = require('../repositories/settingsRepository');

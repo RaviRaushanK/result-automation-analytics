@@ -6,6 +6,6 @@
 <nav class="nav nav-tabs subjects-tabs mb-3" aria-label="Subjects Management views">
   <a class="nav-link<%= activeTab === 'examinations' ? ' active' : '' %>" id="examination-subjects-tab" href="/subjects<%= batchQuery ? '?' + batchQuery.slice(1) : '' %>" <%- activeTab === 'examinations' ? 'aria-current="page"' : '' %>>Examination Subjects</a>
   <% if (canManageRoster) { %>
-    <a class="nav-link<%= activeTab === 'roster' ? ' active' : '' %>" id="semester-roster-tab" href="/subjects?tab=roster<%= batchQuery %><%= semesterQuery %>" <%- activeTab === 'roster' ? 'aria-current="page"' : '' %>>Semester Roster</a>
+    <a class="nav-link<%= activeTab === 'required-courses' ? ' active' : '' %>" id="required-courses-tab" href="/subjects?tab=required-courses<%= batchQuery %><%= semesterQuery %>" <%- activeTab === 'required-courses' ? 'aria-current="page"' : '' %>>Required Courses</a>
   <% } %>
 </nav>
