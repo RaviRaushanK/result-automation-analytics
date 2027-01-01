@@ -21,6 +21,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (batch.value) query.set('batch_id', batch.value);
     var selected = currentSession(); if (selected) query.set('semester', selected.semester);
     link.href = '/subjects?' + query;
+    var nextStep = $('requiredCoursesNextStep'), nextStepLink = $('requiredCoursesNextStepLink');
+    if (nextStep && nextStepLink) {
+      nextStepLink.href = '/subjects?' + query;
+      nextStep.classList.toggle('d-none', !(batch.value && selected));
+    }
   }
   function resetDashboard() { state.subjects = []; $('subjectsDashboard').classList.add('d-none'); $('subjectPrompt').classList.remove('d-none'); $('createSubjectBtn').disabled = true; }
   async function loadBatches() { try { var j = await api('/batches?format=json'); const json = Array.isArray(j) ? j : (j.data || []); state.batches = AcademicFormOptions.sortBatches(json); batch.innerHTML = '<option value="">Select Batch</option>' + state.batches.map(b => '<option value="' + esc(b.batch_id) + '">' + esc(batchLabel(b)) + '</option>').join(''); batch.disabled = !state.batches.length; var requested = new URLSearchParams(location.search).get('batch_id'); batch.value = state.batches.some(b => String(b.batch_id) === requested) ? requested : state.batches.length ? String(state.batches[0].batch_id) : ''; await loadSessions(); } catch (e) { batch.innerHTML = '<option value="">Unable to load batches</option>'; error('subjectSelectionError', e.message); } }
